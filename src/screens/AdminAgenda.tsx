@@ -42,7 +42,6 @@ export const AdminAgenda: React.FC = () => {
   const {
     courts,
     bookings,
-    fixtures,
     refreshAllData,
     confirmarAsistencia,
     markAbsence,
@@ -63,34 +62,29 @@ export const AdminAgenda: React.FC = () => {
     "all",
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [agendaFixtures, setAgendaFixtures] = useState<FixtureMatch[] | null>(
-    null,
-  );
-
-  const partidosAgenda = agendaFixtures ?? fixtures;
+  const [agendaFixtures, setAgendaFixtures] = useState<FixtureMatch[]>([]);
   const [toastMsg, setToastMsg] = useState<{
     text: string;
     type: "success" | "warn";
   } | null>(null);
-
   const notify = (text: string, type: "success" | "warn" = "warn") => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 3800);
   };
-
   const cargarPartidosAgenda = React.useCallback(async () => {
     const data = await partidosApi.getAll();
-
     if (!Array.isArray(data)) {
       throw new Error("No se pudieron obtener los partidos");
     }
-
     setAgendaFixtures(data.map((p: any) => mapPartidoFromApi(p)));
   }, []);
-
   React.useEffect(() => {
     cargarPartidosAgenda().catch((error) => {
       console.error("Error al cargar partidos de la agenda:", error);
+      notify(
+        "No se pudieron cargar los partidos de torneos en la agenda.",
+        "warn",
+      );
     });
   }, [cargarPartidosAgenda]);
 
@@ -125,10 +119,10 @@ export const AdminAgenda: React.FC = () => {
 
   // Torneos del día seleccionado
   const weekendMatchesForDate = useMemo(() => {
-    return partidosAgenda.filter(
+    return agendaFixtures.filter(
       (f) => f.date === selectedDate && !f.isFreeDate,
     );
-  }, [partidosAgenda, selectedDate]);
+  }, [agendaFixtures, selectedDate]);
 
   // Sincronización manual en vivo con MySQL
   const handleManualRefresh = async () => {
@@ -182,8 +176,8 @@ export const AdminAgenda: React.FC = () => {
   const getSlotDetails = (courtName: string, courtId: string, hour: string) => {
     const cleanHour = hour.replace(" hs", "").trim();
 
-    // 1. Torneo Oficial asignado a esta cancha y hora en MySQL
-    const matchOnCourt = fixtures.find(
+    // 1. Torneo Oficial asignado a esta cancha y hora en MySQL (todos los torneos)
+    const matchOnCourt = agendaFixtures.find(
       (m) =>
         !m.isFreeDate &&
         m.date === selectedDate &&
@@ -255,7 +249,7 @@ export const AdminAgenda: React.FC = () => {
       freeCount,
       total: filteredCourts.length * displayedHours.length,
     };
-  }, [filteredCourts, displayedHours, selectedDate, bookings, fixtures]);
+  }, [filteredCourts, displayedHours, selectedDate, bookings, agendaFixtures]);
 
   return (
     <div className="agenda-page">

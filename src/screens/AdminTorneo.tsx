@@ -36,6 +36,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
   );
   const [selectedTorneoId, setSelectedTorneoId] = useState<string>("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [isGeneratingFixture, setIsGeneratingFixture] = useState(false);
   const [fixtureSuccessMsg, setFixtureSuccessMsg] = useState<string | null>(
     null,
@@ -166,8 +167,9 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
     return null;
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreating) return;
     setDateError(null);
 
     if (!tName.trim()) {
@@ -182,24 +184,34 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
     }
 
     const datesDisplay = `${tStartDate} al ${tEndDate}`;
+    setIsCreating(true);
 
-    createTournament({
-      name: tName,
-      sport: tSport,
-      status: "Inscripciones abiertas",
-      entryFee: tEntryFee,
-      matchFee: tMatchFee,
-      maxTeams: tMaxTeams,
-      dates: datesDisplay,
-      startDate: tStartDate,
-      endDate: tEndDate,
-      prize: tPrize,
-      format: "Liga (Todos contra todos)",
-    });
+    try {
+      await createTournament({
+        name: tName.trim(),
+        sport: tSport,
+        status: "Inscripciones abiertas",
+        entryFee: tEntryFee,
+        matchFee: tMatchFee,
+        maxTeams: tMaxTeams,
+        dates: datesDisplay,
+        startDate: tStartDate,
+        endDate: tEndDate,
+        prize: tPrize,
+        format: "Liga (Todos contra todos)",
+      });
 
-    setTName("");
-    setDateError(null);
-    setIsCreateModalOpen(false);
+      setTName("");
+      setDateError(null);
+      setIsCreateModalOpen(false);
+    } catch (createErr: any) {
+      setDateError(
+        createErr?.message ||
+        "No se pudo guardar el torneo en el servidor. Intentá nuevamente.",
+      );
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleOpenScheduleModal = (match: FixtureMatch) => {
@@ -338,26 +350,24 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
   };
 
   const handleConfirmDelete = async () => {
-    if (!tournamentToDelete) return;
+    if (!tournamentToDelete || isDeleting) return;
 
     setIsDeleting(true);
     setDeleteError(null);
-    try {
-      const numericId = parseInt(tournamentToDelete.id.replace(/\D/g, ""), 10);
-      if (!isNaN(numericId)) {
-        await torneosApi.delete(numericId);
-      }
+    const deletedName = tournamentToDelete.name;
 
-      deleteTournament(tournamentToDelete.id);
+    try {
+      await deleteTournament(tournamentToDelete.id);
+
       setDeleteSuccessMsg(
-        `El torneo "${tournamentToDelete.name}" fue eliminado exitosamente.`,
+        `El torneo "${deletedName}" fue eliminado exitosamente.`,
       );
       setTimeout(() => setDeleteSuccessMsg(null), 4500);
       handleCancelDelete();
     } catch (err: any) {
       setDeleteError(
         err?.message ||
-          "No es posible eliminar un torneo con partidos o historial deportivo.",
+        "No es posible eliminar un torneo con partidos o historial deportivo.",
       );
     } finally {
       setIsDeleting(false);
@@ -1006,6 +1016,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                 <div className="admin-torneo__form-actions">
                   <button
                     type="button"
+                    disabled={isCreating}
                     onClick={() => setIsCreateModalOpen(false)}
                     className="admin-torneo__cancel"
                   >
@@ -1014,6 +1025,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                   <button
                     type="submit"
                     disabled={
+                      isCreating ||
                       Boolean(dateError) ||
                       !tStartDate ||
                       !tEndDate ||
@@ -1022,7 +1034,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                     }
                     className="admin-torneo__submit"
                   >
-                    Confirmar y Crear Torneo
+                    {isCreating ? "Guardando..." : "Confirmar y Crear Torneo"}
                   </button>
                 </div>
               </form>
@@ -1130,7 +1142,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                         return (
                           !curTorneo ||
                           normalizeSport(c.sport) ===
-                            normalizeSport(curTorneo.sport)
+                          normalizeSport(curTorneo.sport)
                         );
                       })
                       .map((c) => (
@@ -1148,28 +1160,28 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                       return (
                         curTorneo &&
                         normalizeSport(c.sport) !==
-                          normalizeSport(curTorneo.sport)
+                        normalizeSport(curTorneo.sport)
                       );
                     }).length > 0 && (
-                      <optgroup label="Otras canchas (Deporte incompatible)">
-                        {courts
-                          .filter((c) => {
-                            const curTorneo = tournaments.find(
-                              (t) => t.id === selectedTorneoId,
-                            );
-                            return (
-                              curTorneo &&
-                              normalizeSport(c.sport) !==
+                        <optgroup label="Otras canchas (Deporte incompatible)">
+                          {courts
+                            .filter((c) => {
+                              const curTorneo = tournaments.find(
+                                (t) => t.id === selectedTorneoId,
+                              );
+                              return (
+                                curTorneo &&
+                                normalizeSport(c.sport) !==
                                 normalizeSport(curTorneo.sport)
-                            );
-                          })
-                          .map((c) => (
-                            <option key={c.id} value={c.id} disabled>
-                              {c.name} ({c.sport}) - Incompatible
-                            </option>
-                          ))}
-                      </optgroup>
-                    )}
+                              );
+                            })
+                            .map((c) => (
+                              <option key={c.id} value={c.id} disabled>
+                                {c.name} ({c.sport}) - Incompatible
+                              </option>
+                            ))}
+                        </optgroup>
+                      )}
                   </select>
                 </div>
 
@@ -1507,7 +1519,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                         type="button"
                         disabled={
                           deleteConfirmationText.trim().toUpperCase() !==
-                            "ELIMINAR" || isDeleting
+                          "ELIMINAR" || isDeleting
                         }
                         onClick={handleConfirmDelete}
                         className={`admin-torneo__delete-confirm ${deleteConfirmationText.trim().toUpperCase() === "ELIMINAR" && !isDeleting ? "is-enabled" : "is-disabled"}`}
