@@ -1,0 +1,638 @@
+.admin-canchas {
+  --canchas-green: var(--ub-color-primary, #65c556);
+  --canchas-bg: var(--ub-color-background, #293827);
+  --canchas-surface: var(--ub-color-surface, #1e281d);
+  --canchas-border: var(--ub-color-border, #5a7056);
+  --canchas-muted: var(--ub-color-muted, #a0a0a0);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+  color: #fff;
+  background: var(--canchas-bg);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.admin-canchas *,
+.admin-canchas *::before,
+.admin-canchas *::after {
+  box-sizing: border-box;
+}
+
+/* Encabezado */
+
+.admin-canchas__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 20px;
+  background: var(--canchas-surface);
+}
+
+.admin-canchas__intro {
+  min-width: 0;
+}
+
+.admin-canchas__eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--canchas-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.admin-canchas__header h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.admin-canchas__header p {
+  max-width: 580px;
+  margin: 8px 0 0;
+  color: var(--canchas-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.admin-canchas__new-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid var(--canchas-green);
+  border-radius: 11px;
+  background: var(--canchas-green);
+  color: #172315;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+
+.admin-canchas__new-button:hover {
+  background: #81db72;
+  transform: translateY(-1px);
+}
+
+.admin-canchas__plus {
+  font-size: 20px;
+  line-height: 12px;
+  font-weight: 700;
+}
+
+/* Título del listado */
+
+.admin-canchas__section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-canchas__section-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.admin-canchas__count {
+  padding: 7px 12px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 10px;
+  background: var(--canchas-surface);
+  color: #c4d2c0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cuadrícula y tarjetas */
+
+.admin-canchas__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+
+.admin-canchas__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 17px;
+  background: var(--canchas-surface);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
+  transition:
+    border-color 0.18s,
+    transform 0.18s;
+}
+
+.admin-canchas__card:hover {
+  border-color: var(--canchas-green);
+  transform: translateY(-2px);
+}
+
+.admin-canchas__card-body {
+  min-width: 0;
+}
+
+.admin-canchas__card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.admin-canchas__card-identity {
+  min-width: 0;
+}
+
+.admin-canchas__sport {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--canchas-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.admin-canchas__card h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.admin-canchas__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  padding: 5px 10px;
+  border: 1px solid;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.admin-canchas__status--active {
+  border-color: rgba(101, 197, 86, 0.35);
+  background: rgba(101, 197, 86, 0.12);
+  color: #8be47f;
+}
+
+.admin-canchas__status--maintenance {
+  border-color: rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.12);
+  color: #f5b94d;
+}
+
+.admin-canchas__details {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0;
+  padding: 17px;
+  border: 1px solid rgba(90, 112, 86, 0.6);
+  border-radius: 12px;
+  background: var(--canchas-bg);
+}
+
+.admin-canchas__detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.admin-canchas__detail-row dt {
+  color: var(--canchas-muted);
+}
+
+.admin-canchas__detail-row dd {
+  margin: 0;
+  color: #f5f7f4;
+  font-weight: 650;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-canchas__detail-row .admin-canchas__price {
+  color: var(--canchas-green);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.admin-canchas__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid rgba(90, 112, 86, 0.5);
+}
+
+.admin-canchas__next-slot {
+  color: #becbbb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.admin-canchas__toggle {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+
+.admin-canchas__toggle--maintenance {
+  border-color: #d9a34d;
+  color: #efb65d;
+}
+
+.admin-canchas__toggle--maintenance:hover {
+  background: #d9a34d;
+  color: #1e281d;
+}
+
+.admin-canchas__toggle--activate {
+  border-color: var(--canchas-green);
+  color: var(--canchas-green);
+}
+
+.admin-canchas__toggle--activate:hover {
+  background: var(--canchas-green);
+  color: #172315;
+}
+
+.admin-canchas__empty {
+  grid-column: 1 / -1;
+  padding: 46px 18px;
+  border: 1px dashed var(--canchas-border);
+  border-radius: 15px;
+  color: var(--canchas-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Modal Nueva Cancha */
+
+.admin-canchas__modal {
+  width: min(100%, 490px);
+  max-height: min(88vh, 850px);
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 18px;
+  background: var(--canchas-surface);
+  color: #fff;
+  box-shadow: 0 25px 75px rgba(0, 0, 0, 0.44);
+}
+
+.admin-canchas__modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--canchas-border);
+}
+
+.admin-canchas__modal-header h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.admin-canchas__close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 9px;
+  background: var(--canchas-bg);
+  color: #d9dfd7;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.admin-canchas__close:hover {
+  border-color: var(--canchas-green);
+  color: #fff;
+}
+
+.admin-canchas__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.admin-canchas__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-canchas__field label {
+  color: #cad7c5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.admin-canchas__field input,
+.admin-canchas__field select {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid var(--canchas-border);
+  border-radius: 10px;
+  background: var(--canchas-bg);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.admin-canchas__field input::placeholder {
+  color: #849180;
+}
+
+.admin-canchas__field input:focus,
+.admin-canchas__field select:focus {
+  border-color: var(--canchas-green);
+}
+
+.admin-canchas__checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-canchas__checkbox-row input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  accent-color: var(--canchas-green);
+  cursor: pointer;
+}
+
+.admin-canchas__checkbox-row label {
+  color: #c4cfc1;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.admin-canchas__form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 7px;
+}
+
+.admin-canchas__cancel,
+.admin-canchas__submit {
+  flex: 1;
+  min-height: 43px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+
+.admin-canchas__cancel {
+  border-color: var(--canchas-border);
+  background: var(--canchas-bg);
+  color: #d3ded0;
+}
+
+.admin-canchas__cancel:hover {
+  border-color: #a1b29b;
+  background: #334531;
+}
+
+.admin-canchas__submit {
+  border-color: var(--canchas-green);
+  background: var(--canchas-green);
+  color: #172315;
+}
+
+.admin-canchas__submit:hover {
+  background: #81db72;
+}
+
+.admin-canchas__new-button:focus-visible,
+.admin-canchas__toggle:focus-visible,
+.admin-canchas__close:focus-visible,
+.admin-canchas__cancel:focus-visible,
+.admin-canchas__submit:focus-visible,
+.admin-canchas__checkbox-row input:focus-visible {
+  outline: 2px solid var(--canchas-green);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .admin-canchas__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-canchas {
+    padding: 18px 14px 32px;
+    gap: 18px;
+  }
+
+  .admin-canchas__header {
+    padding: 20px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-canchas__new-button {
+    width: 100%;
+  }
+
+  .admin-canchas__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-canchas__card {
+    padding: 18px;
+  }
+
+  .admin-canchas__modal {
+    padding: 19px;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-canchas__card-footer {
+    align-items: stretch;
+  }
+
+  .admin-canchas__toggle {
+    width: 100%;
+  }
+}
+
+/* VENTANA PRINCIPAL */
+
+.ub-modal-panel.admin-canchas__modal {
+  --canchas-green: #65c556;
+  --canchas-bg: #293827;
+  --canchas-surface: #1e281d;
+  --canchas-border: #5a7056;
+  --canchas-muted: #a0b09d;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 490px);
+  max-width: 490px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--canchas-surface);
+  border: 1px solid var(--canchas-border);
+  border-radius: 18px;
+  color: #fff;
+}
+
+.ub-modal-panel.admin-canchas__modal,
+.ub-modal-panel.admin-canchas__modal * {
+  box-sizing: border-box;
+}
+
+/* ENCABEZADO */
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 26px;
+  background: var(--canchas-bg);
+  border-bottom: 1px solid var(--canchas-border);
+}
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+/* CUERPO DEL FORMULARIO */
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 20px;
+  padding: 24px 26px 0;
+  background: var(--canchas-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__form::-webkit-scrollbar {
+  display: none;
+}
+
+/* CAMPOS */
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__field input,
+.ub-modal-panel.admin-canchas__modal .admin-canchas__field select {
+  background: var(--canchas-bg);
+  border: 1px solid var(--canchas-border);
+  border-radius: 10px;
+  color: #fff;
+  min-height: 44px;
+}
+
+/* PIE CON BOTONES */
+
+.ub-modal-panel.admin-canchas__modal .admin-canchas__form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  margin: 8px -26px 0;
+  padding: 18px 26px;
+  background: var(--canchas-bg);
+  border-top: 1px solid var(--canchas-border);
+}
+
+/* ADAPTACIÓN A CELULARES */
+
+@media (max-width: 700px) {
+  .ub-modal-panel.admin-canchas__modal .admin-canchas__modal-header {
+    padding: 18px 20px;
+  }
+
+  .ub-modal-panel.admin-canchas__modal .admin-canchas__form {
+    padding: 18px 20px 0;
+  }
+
+  .ub-modal-panel.admin-canchas__modal .admin-canchas__form-actions {
+    margin-left: -20px;
+    margin-right: -20px;
+    padding: 14px 20px;
+  }
+}

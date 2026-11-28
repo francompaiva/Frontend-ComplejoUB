@@ -1,5 +1,6 @@
-import React from 'react';
-import { useComplejo } from '../context/ComplejoContext';
+import React from "react";
+import { useComplejo } from "../context/ComplejoContext";
+import "./AdminOverview.css";
 
 export interface AdminOverviewProps {
   onNavigate: (section: string) => void;
@@ -8,172 +9,168 @@ export interface AdminOverviewProps {
 
 export const AdminOverview: React.FC<AdminOverviewProps> = ({
   onNavigate,
-  onOpenInscripcion
+  onOpenInscripcion,
 }) => {
   const { courts, tournaments, bookings, auditLogs, fixtures } = useComplejo();
 
-  const activeCourts = courts.filter((c) => c.status === 'activa').length;
-  const maintenanceCourts = courts.filter((c) => c.status === 'mantenimiento').length;
-  const activeTournaments = tournaments.filter((t) => t.status === 'En curso').length;
+  const activeCourts = courts.filter((c) => c.status === "activa").length;
+  const maintenanceCourts = courts.filter(
+    (c) => c.status === "mantenimiento",
+  ).length;
+  const activeTournaments = tournaments.filter(
+    (t) => t.status === "En curso",
+  ).length;
 
+  // Conservamos los cálculos actuales. Sus valores se revisarán
+  // en la etapa de verificación funcional del dashboard.
   const kpis = [
     {
-      title: 'Canchas Operativas',
+      title: "Canchas operativas",
       value: `${activeCourts} / ${courts.length}`,
       sub: `${maintenanceCourts} en mantenimiento`,
-      icon: '🏟️',
-      color: '#65c556'
+      variant: "courts",
     },
     {
-      title: 'Torneos Activos',
+      title: "Torneos activos",
       value: String(tournaments.length),
       sub: `${activeTournaments} en curso hoy`,
-      icon: '🏆',
-      color: '#f59e0b'
+      variant: "tournaments",
     },
     {
-      title: 'Reservas del Día',
+      title: "Reservas del día",
       value: String(bookings.length + 18),
-      sub: '88% ocupación estimada',
-      icon: '📅',
-      color: '#3b82f6'
+      sub: "88% ocupación estimada",
+      variant: "bookings",
     },
     {
-      title: 'Acciones Auditadas',
+      title: "Acciones auditadas",
       value: String(auditLogs.length),
-      sub: 'Trazabilidad de eventos',
-      icon: '🛡️',
-      color: '#a855f7'
-    }
+      sub: "Trazabilidad de eventos",
+      variant: "audit",
+    },
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-6 lg:p-8 bg-[#293827] min-h-full text-white font-['Inter',sans-serif]">
-      {/* Top Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-bold text-2xl text-white">Panel General de Control</h1>
-            <span className="bg-[#65c556] text-[#293827] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-              ADMIN UB
-            </span>
-          </div>
-          <p className="font-normal text-sm text-[#a0a0a0] mt-1">
-            Visión unificada de ocupación de canchas, torneos en disputa y eventos recientes.
-          </p>
+    <section className="admin-overview">
+      <header className="overview-header">
+        <div className="overview-header__intro">
+          <span className="overview-header__eyebrow">
+            ADMINISTRACIÓN · COMPLEJO UB
+          </span>
+          <h1>Panel general de control</h1>
+          <p>Visión unificada de canchas, torneos y actividad reciente.</p>
         </div>
-
-        <div className="flex items-center gap-3">
+        <div className="overview-header__actions">
           <button
             type="button"
-            onClick={() => onNavigate('canchas')}
-            className="px-4 py-2 rounded-xl bg-[#293827] border border-[#5a7056] text-xs font-semibold hover:border-[#65c556] transition-colors cursor-pointer"
+            className="overview-button overview-button--secondary"
+            onClick={() => onNavigate("canchas")}
           >
-            Configurar Canchas
+            Configurar canchas
           </button>
           <button
             type="button"
+            className="overview-button overview-button--primary"
             onClick={onOpenInscripcion}
-            className="px-4 py-2 rounded-xl bg-[#65c556] hover:bg-[#57ef40] text-[#293827] font-bold text-xs shadow transition-colors cursor-pointer"
           >
-            + Inscribir Equipo
+            + Inscribir equipo
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="overview-kpis" aria-label="Resumen de indicadores">
         {kpis.map((kpi) => (
-          <div
+          <article
             key={kpi.title}
-            className="bg-[#1e281d] border border-[#5a7056] rounded-2xl p-5 shadow-lg flex flex-col justify-between gap-3"
+            className={`overview-kpi overview-kpi--${kpi.variant}`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#a0a0a0] uppercase">{kpi.title}</span>
-              <span className="text-xl">{kpi.icon}</span>
-            </div>
-            <div>
-              <span className="text-3xl font-black text-white">{kpi.value}</span>
-              <p className="text-xs text-[#65c556] mt-1">{kpi.sub}</p>
-            </div>
-          </div>
+            <span className="overview-kpi__label">{kpi.title}</span>
+            <strong className="overview-kpi__value">{kpi.value}</strong>
+            <span className="overview-kpi__detail">{kpi.sub}</span>
+          </article>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Próximos Partidos del Fixture */}
-        <div className="lg:col-span-7 bg-[#1e281d] border border-[#5a7056] rounded-2xl p-6 shadow-xl flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+      <div className="overview-content">
+        <section className="overview-panel">
+          <div className="overview-panel__header">
             <div>
-              <h2 className="text-base font-bold text-white">Partidos Oficiales del Fixture</h2>
-              <p className="text-xs text-[#a0a0a0]">Próximos cruces con árbitros designados.</p>
+              <span className="overview-panel__eyebrow">COMPETICIONES</span>
+              <h2>Partidos oficiales del fixture</h2>
+              <p>Próximos cruces y estado de los encuentros.</p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('torneo')}
-              className="text-xs text-[#65c556] font-bold hover:underline cursor-pointer bg-transparent border-none"
+              className="overview-panel__link"
+              onClick={() => onNavigate("torneo")}
             >
-              Ver Fixture Completo →
+              Ver fixture completo <span aria-hidden="true">→</span>
             </button>
           </div>
-
-          <div className="divide-y divide-[#293827]">
-            {fixtures.slice(0, 4).map((f) => (
-              <div key={f.id} className="py-3 flex items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#65c556]">{f.round}</span>
-                    <span className="text-xs text-[#a0a0a0]">• {f.court}</span>
+          <div className="overview-match-list">
+            {fixtures.length === 0 ? (
+              <div className="overview-empty">
+                Todavía no hay partidos registrados en el fixture.
+              </div>
+            ) : (
+              fixtures.slice(0, 4).map((f) => (
+                <article key={f.id} className="overview-match">
+                  <div className="overview-match__main">
+                    <div className="overview-match__meta">
+                      <span>{f.round}</span>
+                      <span>{f.court}</span>
+                    </div>
+                    <strong>
+                      {f.isFreeDate
+                        ? `Fecha libre: ${f.freeTeamName}`
+                        : `${f.homeTeam} vs ${f.awayTeam}`}
+                    </strong>
                   </div>
-                  <p className="text-sm font-bold text-white mt-0.5">
-                    {f.isFreeDate ? `Fecha Libre: ${f.freeTeamName}` : `${f.homeTeam} vs ${f.awayTeam}`}
-                  </p>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-xs font-bold bg-[#293827] px-2.5 py-1 rounded-lg border border-[#5a7056] text-[#c0c0c0]">
-                    {f.status}
-                  </span>
-                  <p className="text-[11px] text-[#a0a0a0] mt-1">{f.date}</p>
-                </div>
-              </div>
-            ))}
+                  <div className="overview-match__aside">
+                    <span className="overview-match__status">{f.status}</span>
+                    <time>{f.date}</time>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
-        </div>
+        </section>
 
-        {/* Right: Últimos Registros de Auditoría */}
-        <div className="lg:col-span-5 bg-[#1e281d] border border-[#5a7056] rounded-2xl p-6 shadow-xl flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+        <section className="overview-panel">
+          <div className="overview-panel__header">
             <div>
-              <h2 className="text-base font-bold text-white">Auditoría Reciente</h2>
-              <p className="text-xs text-[#a0a0a0]">Últimos movimientos del sistema.</p>
+              <span className="overview-panel__eyebrow">ACTIVIDAD</span>
+              <h2>Auditoría reciente</h2>
+              <p>Últimos movimientos registrados en el sistema.</p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('auditoria')}
-              className="text-xs text-[#65c556] font-bold hover:underline cursor-pointer bg-transparent border-none"
+              className="overview-panel__link"
+              onClick={() => onNavigate("auditoria")}
             >
-              Ver Todo →
+              Ver todo <span aria-hidden="true">→</span>
             </button>
           </div>
-
-          <div className="flex flex-col gap-3">
-            {auditLogs.slice(0, 4).map((log) => (
-              <div
-                key={log.id}
-                className="bg-[#293827] p-3 rounded-xl border border-[#5a7056] flex flex-col gap-1"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white">{log.action}</span>
-                  <span className="text-[10px] text-[#a0a0a0] font-mono">{log.timestamp}</span>
-                </div>
-                <p className="text-xs text-[#a0a0a0] line-clamp-2">{log.detail}</p>
+          <div className="overview-audit-list">
+            {auditLogs.length === 0 ? (
+              <div className="overview-empty">
+                Todavía no hay movimientos registrados.
               </div>
-            ))}
+            ) : (
+              auditLogs.slice(0, 4).map((log) => (
+                <article key={log.id} className="overview-audit-item">
+                  <div className="overview-audit-item__header">
+                    <strong>{log.action}</strong>
+                    <span>{log.timestamp}</span>
+                  </div>
+                  <p>{log.detail}</p>
+                </article>
+              ))
+            )}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </section>
   );
 };
 

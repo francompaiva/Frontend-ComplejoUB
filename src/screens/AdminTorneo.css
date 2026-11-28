@@ -1,0 +1,2086 @@
+.admin-torneo {
+  --torneo-primary: #65c556;
+  --torneo-bg: #293827;
+  --torneo-panel: #1e281d;
+  --torneo-border: #5a7056;
+  --torneo-muted: #a0a0a0;
+  box-sizing: border-box;
+}
+
+.admin-torneo *,
+.admin-torneo *::before,
+.admin-torneo *::after {
+  box-sizing: border-box;
+}
+
+.admin-torneo button,
+.admin-torneo input,
+.admin-torneo select {
+  font-family: inherit;
+}
+
+/* HEADER */
+
+.admin-torneo {
+  display: flex;
+  flex-direction: column;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+  background-color: #293827;
+  min-height: 100%;
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+@media (min-width: 1024px) {
+  .admin-torneo {
+    padding: 32px;
+  }
+}
+
+.admin-torneo__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.admin-torneo__inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-torneo__inscribe-button {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  border-color: #65c556;
+  font-weight: 700;
+  font-size: 12px;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  cursor: pointer;
+}
+
+.admin-torneo__new-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+  padding-right: 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  background-color: #65c556;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 8px 20px rgba(101, 197, 86, 0.24);
+  transition: all 0.18s;
+  cursor: pointer;
+}
+
+.admin-torneo__new-button:hover {
+  background-color: #57ef40;
+}
+
+/* MESSAGES */
+
+.admin-torneo__messages-div-008 {
+  padding: 14px;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, #022c22 70%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #10b981 50%, transparent);
+  color: #a7f3d0;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 12px 28px #0003;
+}
+
+.admin-torneo__messages-span-009 {
+  font-size: 16px;
+}
+
+.admin-torneo__messages-span-010 {
+  font-weight: 600;
+}
+
+.admin-torneo__messages-element-011 {
+  color: #34d399;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.admin-torneo__messages-element-011:hover {
+  color: #fff;
+}
+
+/* TABS */
+
+.admin-torneo__tabs {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid;
+  border-color: #5a7056;
+}
+
+/* LIST */
+
+.admin-torneo__list-div-013 {
+  background-color: #1e281d;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 16px;
+  padding: 48px;
+  text-align: center;
+  color: #a0a0a0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 12px 28px #0003;
+}
+
+.admin-torneo__list-h3-015 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-torneo__list-p-016 {
+  font-size: 12px;
+  color: #a0a0a0;
+  max-width: 448px;
+}
+
+.admin-torneo__list-element-017 {
+  margin-top: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-radius: 12px;
+  background-color: #65c556;
+  color: #293827;
+  font-weight: 700;
+  font-size: 12px;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  cursor: pointer;
+  border: none;
+}
+
+.admin-torneo__list-element-017:hover {
+  background-color: #57ef40;
+}
+
+.admin-torneo__list-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .admin-torneo__list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-torneo__card {
+  background-color: #1e281d;
+  border-color: #5a7056;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  position: relative;
+}
+
+.admin-torneo__list-div-020 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.admin-torneo__list-span-021 {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #65c556;
+  letter-spacing: 0.055em;
+}
+
+.admin-torneo__list-h3-022 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin-top: 4px;
+}
+
+.admin-torneo__remove-button:hover {
+  background-color: color-mix(in srgb, #ef4444 20%, transparent);
+  border-color: #f87171;
+}
+
+.admin-torneo__list-span-025 {
+  display: none;
+}
+
+.admin-torneo__card-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 12px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+}
+
+.admin-torneo__list-span-027 {
+  color: #a0a0a0;
+  display: block;
+}
+
+.admin-torneo__list-span-028 {
+  color: #fff;
+  font-weight: 700;
+}
+
+.admin-torneo__list-span-029 {
+  color: #65c556;
+  font-weight: 700;
+}
+
+.admin-torneo__list-span-030 {
+  color: #fff;
+  font-weight: 500;
+}
+
+.admin-torneo__list-p-031 {
+  font-size: 12px;
+  color: #c0c0c0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-torneo__list-div-032 {
+  border-top: 1px solid;
+  border-color: #3b4d38;
+  padding-top: 12px;
+}
+
+.admin-torneo__list-span-033 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.admin-torneo__list-div-034 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-torneo__list-span-035 {
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+  font-size: 12px;
+  padding-left: 10px;
+  padding-right: 10px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 500;
+}
+
+.admin-torneo__list-span-036 {
+  font-size: 12px;
+  color: #808080;
+  font-style: italic;
+}
+
+/* FIXTURE */
+
+.admin-torneo__fixture-panel {
+  background-color: #1e281d;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 12px 28px #0003;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-torneo__fixture-element-038 {
+  color: #34d399;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.admin-torneo__fixture-element-038:hover {
+  color: #fff;
+}
+
+.admin-torneo__fixture-div-039 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid;
+  border-color: #3b4d38;
+  padding-bottom: 16px;
+}
+
+.admin-torneo__fixture-h3-040 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-torneo__fixture-p-041 {
+  font-size: 12px;
+  color: #a0a0a0;
+  margin-top: 2px;
+}
+
+.admin-torneo__fixture-div-042 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-torneo__fixture-label-043 {
+  font-size: 12px;
+  color: #a0a0a0;
+  font-weight: 600;
+}
+
+.admin-torneo__fixture-element-044 {
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-radius: 12px;
+}
+
+.admin-torneo__fixture-element-044:focus {
+  outline: none;
+  border-color: #65c556;
+}
+
+.admin-torneo__fixture-element-045 {
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-radius: 12px;
+  background-color: #65c556;
+  color: #293827;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 2px 5px #0002;
+  transition: all 0.18s;
+  cursor: pointer;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-torneo__fixture-element-045:hover {
+  background-color: #57ef40;
+}
+
+.admin-torneo__fixture-element-045:disabled {
+  opacity: 0.5;
+}
+
+.admin-torneo__fixture-span-046 {
+  background-color: #293827;
+  color: #65c556;
+  border: 1px solid;
+  border-color: #5a7056;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.admin-torneo__fixture-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+  .admin-torneo__fixture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-torneo__fixture-div-048 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-torneo__fixture-span-049 {
+  font-size: 12px;
+  font-weight: 800;
+  color: #65c556;
+  text-transform: uppercase;
+}
+
+.admin-torneo__fixture-div-050 {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+
+.admin-torneo__fixture-span-051 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+
+.admin-torneo__fixture-p-052 {
+  font-size: 11px;
+  color: #a0a0a0;
+  margin-top: 4px;
+}
+
+.admin-torneo__fixture-div-053 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.admin-torneo__fixture-span-054 {
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.admin-torneo__fixture-span-055 {
+  font-weight: 900;
+  font-size: 18px;
+  color: #65c556;
+  background-color: #1e281d;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  border-radius: 4px;
+  border: 1px solid;
+  border-color: #5a7056;
+}
+
+.admin-torneo__fixture-span-056 {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #a0a0a0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.admin-torneo__fixture-div-057 {
+  font-size: 12px;
+  color: #a0a0a0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.admin-torneo__fixture-div-058 {
+  padding-top: 8px;
+  border-top: 1px solid;
+  border-color: #3b4d38;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.admin-torneo__fixture-div-059 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-torneo__fixture-span-060 {
+  color: #a0a0a0;
+}
+
+.admin-torneo__fixture-strong-061 {
+  color: #fff;
+}
+
+.admin-torneo__fixture-element-062 {
+  background-color: #1e281d;
+  border: 1px solid;
+  border-color: #5a7056;
+  font-size: 11px;
+  color: #65c556;
+  border-radius: 4px;
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.admin-torneo__fixture-element-062:focus {
+  outline: none;
+}
+
+.admin-torneo__fixture-div-063 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.admin-torneo__fixture-element-064 {
+  width: 100%;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 8px;
+  background-color: #1e281d;
+  border: 1px solid;
+  border-color: #65c556;
+  color: #65c556;
+  font-weight: 700;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+.admin-torneo__fixture-element-064:hover {
+  background-color: #344832;
+  color: #57ef40;
+}
+
+/* STANDINGS */
+
+.admin-torneo__standings-panel {
+  background-color: #1e281d;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px #0003;
+}
+
+.admin-torneo__standings-div-066 {
+  padding-left: 24px;
+  padding-right: 24px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid;
+  border-color: #5a7056;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-torneo__standings-p-067 {
+  font-size: 12px;
+  color: #a0a0a0;
+}
+
+.admin-torneo__standings-div-068 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-torneo__standings-span-069 {
+  background-color: #293827;
+  color: #65c556;
+  border: 1px solid;
+  border-color: #5a7056;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-torneo__standings-div-070 {
+  overflow-x: auto;
+}
+
+.admin-torneo__standings-tr-072 {
+  border-bottom: 1px solid;
+  border-color: #5a7056;
+  color: #a0a0a0;
+  background-color: #293827;
+}
+
+.admin-torneo__standings-th-073 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: center;
+}
+
+.admin-torneo__standings-th-074 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: left;
+}
+
+.admin-torneo__standings-th-075 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.admin-torneo__standings-th-076 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: center;
+  font-weight: 700;
+  color: #65c556;
+}
+
+.admin-torneo__standings-tbody-077 {
+  --divide-y: 1px;
+  --divide-color: #293827;
+}
+
+.admin-torneo__standings-td-078 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #65c556;
+}
+
+.admin-torneo__standings-td-079 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.admin-torneo__standings-td-080 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  color: #c0c0c0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.admin-torneo__standings-td-081 {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 16px;
+  color: #65c556;
+}
+
+/* CREATE */
+
+.admin-torneo__modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid;
+  border-color: #5a7056;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-torneo__create-element-085 {
+  color: #a0a0a0;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  font-size: 16px;
+}
+
+.admin-torneo__create-element-085:hover {
+  color: #fff;
+}
+
+.admin-torneo__form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-torneo__create-element-088 {
+  width: 100%;
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 14px;
+  color: #fff;
+}
+
+.admin-torneo__create-element-088:focus {
+  outline: none;
+  border-color: #65c556;
+}
+
+.admin-torneo__form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-torneo__field-control {
+  width: 100%;
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.admin-torneo__field-control:focus {
+  outline: none;
+  border-color: #65c556;
+}
+
+.admin-torneo__create-div-091 {
+  background-color: color-mix(in srgb, #450a0a 80%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 60%, transparent);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  color: #fecaca;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-shadow: 0 2px 5px #0002;
+}
+
+.admin-torneo__create-span-092 {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.admin-torneo__create-div-093 {
+  line-height: 1.625;
+}
+
+.admin-torneo__create-span-094 {
+  font-size: 10px;
+  color: #a0a0a0;
+  margin-top: 2px;
+  display: block;
+}
+
+.admin-torneo__create-element-095 {
+  width: 100%;
+  background-color: #293827;
+  border: 1px solid;
+  border-color: #5a7056;
+  border-radius: 12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.admin-torneo__create-div-096 {
+  background-color: #293827;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid;
+  border-color: #5a7056;
+  font-size: 11px;
+  color: #a0a0a0;
+}
+
+.admin-torneo__form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.admin-torneo__cancel {
+  flex: 1 1 0%;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid;
+  border-color: #5a7056;
+  color: #c0c0c0;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-torneo__cancel:hover {
+  color: #fff;
+}
+
+.admin-torneo__submit {
+  flex: 1 1 0%;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  background-color: #65c556;
+  color: #293827;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+.admin-torneo__submit:hover {
+  background-color: #57ef40;
+}
+
+.admin-torneo__submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* SCHEDULE */
+
+.admin-torneo__schedule-div-102 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-torneo__schedule-span-104 {
+  font-size: 11px;
+  color: #a0a0a0;
+}
+
+.admin-torneo__schedule-element-105 {
+  color: #a0a0a0;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  font-size: 16px;
+}
+
+.admin-torneo__schedule-element-105:hover {
+  color: #fff;
+}
+
+.admin-torneo__schedule-element-105:disabled {
+  opacity: 0.4;
+}
+
+.admin-torneo__schedule-div-106 {
+  background-color: #293827;
+  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid;
+  border-color: #5a7056;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-torneo__schedule-span-107 {
+  font-size: 10px;
+  color: #65c556;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  display: block;
+}
+
+.admin-torneo__schedule-span-108 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-torneo__schedule-span-109 {
+  font-size: 12px;
+  color: #a0a0a0;
+  font-weight: 400;
+}
+
+.admin-torneo__schedule-div-110 {
+  text-align: right;
+}
+
+.admin-torneo__schedule-span-111 {
+  font-size: 10px;
+  color: #a0a0a0;
+  display: block;
+}
+
+.admin-torneo__schedule-span-112 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background-color: #1e281d;
+  padding-left: 8px;
+  padding-right: 8px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  border-radius: 4px;
+  border: 1px solid;
+  border-color: #5a7056;
+}
+
+.admin-torneo__schedule-div-113 {
+  background-color: color-mix(in srgb, #450a0a 80%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 60%, transparent);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  color: #fecaca;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 5px #0002;
+}
+
+.admin-torneo__schedule-div-114 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.admin-torneo__schedule-label-115 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  display: block;
+}
+
+.admin-torneo__schedule-span-116 {
+  font-size: 11px;
+  color: #65c556;
+}
+
+.admin-torneo__schedule-span-117 {
+  font-size: 10px;
+  color: #a0a0a0;
+  margin-top: 4px;
+  display: block;
+}
+
+.admin-torneo__schedule-div-118 {
+  background-color: #293827;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid;
+  border-color: #5a7056;
+  font-size: 11px;
+  color: #a0a0a0;
+}
+
+.admin-torneo__schedule-element-119 {
+  flex: 1 1 0%;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid;
+  border-color: #5a7056;
+  color: #c0c0c0;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-torneo__schedule-element-119:hover {
+  color: #fff;
+}
+
+.admin-torneo__schedule-element-119:disabled {
+  opacity: 0.4;
+}
+
+.admin-torneo__schedule-element-120 {
+  flex: 1 1 0%;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  background-color: #65c556;
+  color: #293827;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.admin-torneo__schedule-element-120:hover {
+  background-color: #57ef40;
+}
+
+.admin-torneo__schedule-element-120:disabled {
+  opacity: 0.5;
+}
+
+.admin-torneo__schedule-span-121 {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid;
+  border-color: #293827;
+  border-top-color: transparent;
+  border-radius: 1000px;
+  animation: admin-torneo-spin 1s linear infinite;
+}
+
+/* DELETE */
+
+.admin-torneo__modal {
+  background-color: #1e281d;
+  border-color: color-mix(in srgb, #ef4444 50%, transparent);
+  font-family: Inter, system-ui, sans-serif;
+  position: relative;
+}
+
+.admin-torneo__delete-element-123 {
+  color: #a0a0a0;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+  font-size: 18px;
+  padding: 4px;
+}
+
+.admin-torneo__delete-element-123:hover {
+  color: #fff;
+}
+
+.admin-torneo__delete-div-124 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.admin-torneo__delete-div-125 {
+  background-color: #293827;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid;
+  border-color: #5a7056;
+}
+
+.admin-torneo__delete-span-126 {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #65c556;
+  letter-spacing: 0.055em;
+  display: block;
+}
+
+.admin-torneo__delete-h4-127 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.admin-torneo__delete-div-128 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid;
+  border-color: #3b4d38;
+  font-size: 12px;
+}
+
+.admin-torneo__delete-span-129 {
+  font-weight: 600;
+  color: #fff;
+}
+
+.admin-torneo__delete-span-130 {
+  font-weight: 600;
+  color: #65c556;
+}
+
+.admin-torneo__delete-span-131 {
+  font-weight: 500;
+  color: #fff;
+}
+
+.admin-torneo__delete-div-132 {
+  background-color: color-mix(in srgb, #ef4444 15%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 50%, transparent);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 12px;
+  color: #fecaca;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.admin-torneo__delete-strong-133 {
+  color: #fca5a5;
+}
+
+.admin-torneo__delete-p-134 {
+  margin-top: 4px;
+  color: color-mix(in srgb, #fecaca 90%, transparent);
+}
+
+.admin-torneo__delete-div-135 {
+  background-color: color-mix(in srgb, #f59e0b 10%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #f59e0b 40%, transparent);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 12px;
+  color: #fde68a;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.admin-torneo__delete-p-136 {
+  margin-top: 4px;
+  color: color-mix(in srgb, #fcd34d 80%, transparent);
+}
+
+.admin-torneo__delete-div-137 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.admin-torneo__delete-element-138 {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid;
+  border-color: #5a7056;
+  color: #c0c0c0;
+  font-weight: 600;
+  font-size: 12px;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  cursor: pointer;
+}
+
+.admin-torneo__delete-element-138:hover {
+  color: #fff;
+}
+
+.admin-torneo__delete-div-139 {
+  background-color: color-mix(in srgb, #450a0a 40%, transparent);
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 60%, transparent);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 12px;
+  color: #fecaca;
+}
+
+.admin-torneo__delete-div-140 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f87171;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.admin-torneo__delete-p-141 {
+  line-height: 1.625;
+  color: color-mix(in srgb, #fecaca 90%, transparent);
+}
+
+.admin-torneo__delete-div-142 {
+  background-color: color-mix(in srgb, #450a0a 80%, transparent);
+  border: 1px solid;
+  border-color: #ef4444;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  color: #fecaca;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-torneo__delete-div-143 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-torneo__delete-label-144 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c0c0c0;
+}
+
+.admin-torneo__delete-strong-145 {
+  color: #f87171;
+  letter-spacing: 0.055em;
+}
+
+.admin-torneo__delete-element-146 {
+  width: 100%;
+  background-color: #293827;
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 50%, transparent);
+  border-radius: 12px;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 14px;
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.055em;
+}
+
+.admin-torneo__delete-element-146:focus {
+  outline: none;
+  border-color: #f87171;
+}
+
+.admin-torneo__delete-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid;
+  border-color: #3b4d38;
+}
+
+.admin-torneo__delete-cancel {
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-radius: 12px;
+  color: #a0a0a0;
+  font-weight: 600;
+  font-size: 12px;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  cursor: pointer;
+  background-color: transparent;
+  border: none;
+}
+
+.admin-torneo__delete-cancel:hover {
+  color: #fff;
+}
+
+/* AJUSTES DE DISEÑO · Paleta coherente con Agenda y Dashboard */
+
+.admin-torneo {
+  gap: 24px;
+  background: var(--torneo-bg);
+}
+
+.admin-torneo__header {
+  min-height: 122px;
+  padding: 25px 28px;
+  border: 1px solid var(--torneo-border);
+  border-radius: 20px;
+  background: linear-gradient(118deg, #1e281d 65%, #253d25 100%);
+  gap: 22px;
+}
+
+.admin-torneo__header > div:first-child {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.admin-torneo__header > div:last-child {
+  flex-wrap: wrap;
+}
+
+.admin-torneo__eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: var(--torneo-primary);
+  margin-bottom: 7px;
+}
+
+.admin-torneo__title {
+  font-weight: 700;
+  color: #fff;
+  font-size: clamp(23px, 2vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.admin-torneo__subtitle {
+  font-weight: 400;
+  color: #a0a0a0;
+  max-width: 660px;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 8px;
+}
+
+.admin-torneo__new-button,
+.admin-torneo__inscribe-button {
+  min-height: 42px;
+  border-radius: 11px;
+  padding: 10px 17px;
+  white-space: nowrap;
+  font-size: 12px;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+
+.admin-torneo__new-button:hover,
+.admin-torneo__inscribe-button:hover {
+  transform: translateY(-1px);
+}
+
+.admin-torneo__new-button {
+  background: var(--torneo-primary);
+  color: #172315;
+  border: 1px solid var(--torneo-primary);
+}
+
+.admin-torneo__inscribe-button {
+  border: 1px solid var(--torneo-primary);
+  background: transparent;
+  color: var(--torneo-primary);
+}
+
+.admin-torneo__tabs {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.admin-torneo__tab {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #c8d1c5;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+.admin-torneo__tab:hover {
+  color: #fff;
+  background: #1e281d;
+  border-color: #40543d;
+}
+
+.admin-torneo__tab.is-active {
+  color: #172315;
+  background: var(--torneo-primary);
+  border-color: var(--torneo-primary);
+}
+
+.admin-torneo__list-grid {
+  align-items: stretch;
+  gap: 18px;
+}
+
+.admin-torneo__card {
+  background: var(--torneo-panel);
+  border: 1px solid var(--torneo-border);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 12px 25px #0002;
+  transition:
+    border-color 0.18s,
+    transform 0.18s;
+}
+
+.admin-torneo__card:hover {
+  border-color: #79c76c;
+  transform: translateY(-2px);
+}
+
+.admin-torneo__card-metrics {
+  padding: 16px;
+  gap: 14px;
+  border-radius: 12px;
+}
+
+.admin-torneo__card-metrics > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-torneo__card-metrics span {
+  overflow-wrap: anywhere;
+}
+
+.admin-torneo__status {
+  background-color: rgba(101, 197, 86, 0.15);
+  color: #65c556;
+  font-size: 12px;
+  font-weight: 700;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 1000px;
+  border: 1px solid;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.admin-torneo__remove-button {
+  padding-left: 10px;
+  padding-right: 10px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: 8px;
+  border: 1px solid;
+  border-color: color-mix(in srgb, #ef4444 40%, transparent);
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    border-color 0.18s;
+  cursor: pointer;
+  min-height: 31px;
+}
+
+.admin-torneo__fixture-panel,
+.admin-torneo__standings-panel {
+  border-radius: 18px;
+  box-shadow: 0 12px 25px #0002;
+}
+
+.admin-torneo__fixture-grid {
+  gap: 16px;
+}
+
+.admin-torneo__fixture-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  background: var(--torneo-bg);
+  border: 1px solid var(--torneo-border);
+  border-radius: 13px;
+  min-width: 0;
+}
+
+.admin-torneo__fixture-card.is-bye {
+  background: rgba(41, 56, 39, 0.6);
+  border-style: dashed;
+}
+
+.admin-torneo__fixture-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-torneo__fixture-status.is-upcoming {
+  background: #1e281d;
+  color: #c0c0c0;
+}
+
+.admin-torneo__fixture-status.is-played {
+  background: rgba(101, 197, 86, 0.18);
+  color: #86e878;
+}
+
+.admin-torneo__fixture-status.is-bye {
+  background: rgba(245, 158, 11, 0.17);
+  color: #f7b947;
+}
+
+.admin-torneo__standings-table {
+  text-align: center;
+  font-size: 12px;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-torneo__standings-table thead tr {
+  background: var(--torneo-bg);
+}
+
+.admin-torneo__standings-table th {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 10px;
+}
+
+.admin-torneo__standings-table tbody tr {
+  border-bottom: 1px solid #344431;
+  transition: background 0.18s;
+}
+
+.admin-torneo__standings-table tbody tr:hover {
+  background: #2a3c29;
+}
+
+.admin-torneo__standing-row.is-leader {
+  background: rgba(101, 197, 86, 0.09);
+}
+
+.admin-torneo__goal-diff {
+  padding: 12px;
+  font-weight: 800;
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.admin-torneo__goal-diff.is-positive {
+  color: var(--torneo-primary);
+}
+
+.admin-torneo__goal-diff.is-negative {
+  color: #ff7979;
+}
+
+.admin-torneo__goal-diff.is-neutral {
+  color: #a3aaa2;
+}
+
+.admin-torneo__modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: min(92vh, 880px);
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid var(--torneo-border);
+  border-radius: 18px;
+  background: #1e281d;
+  box-shadow: 0 22px 60px #0009;
+  color: #fff;
+}
+
+.admin-torneo__modal--danger {
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.admin-torneo__modal input,
+.admin-torneo__modal select {
+  min-height: 39px;
+  font-size: 13px;
+  color: #fff;
+  background: #293827;
+  border: 1px solid var(--torneo-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  width: 100%;
+}
+
+.admin-torneo__modal input:focus,
+.admin-torneo__modal select:focus,
+.admin-torneo__modal button:focus-visible,
+.admin-torneo__tab:focus-visible,
+.admin-torneo__header button:focus-visible {
+  outline: 2px solid #90e781;
+  outline-offset: 2px;
+}
+
+.admin-torneo__modal input[type="date"] {
+  color-scheme: dark;
+}
+
+.admin-torneo__modal input.is-invalid {
+  border-color: #ef4444;
+}
+
+.admin-torneo__field-label {
+  font-weight: 600;
+  color: #a0a0a0;
+  text-transform: uppercase;
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.025em;
+  margin-bottom: 6px;
+}
+
+.admin-torneo__date-control {
+  width: 100%;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #293827;
+  border: 1px solid var(--torneo-border);
+  color: white;
+  font-size: 13px;
+}
+
+.admin-torneo__date-control.is-invalid {
+  border-color: #ef4444;
+}
+
+.admin-torneo__weekend {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-torneo__weekend.is-valid {
+  color: var(--torneo-primary);
+}
+
+.admin-torneo__weekend.is-invalid {
+  color: #f87171;
+}
+
+.admin-torneo__delete-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 10px 9px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.admin-torneo__delete-step.is-warning {
+  background: #4c3b20;
+  color: #ffd17c;
+  border: 1px solid #9c7236;
+}
+
+.admin-torneo__delete-step.is-complete {
+  background: #293827;
+  color: #34d399;
+  border: 1px solid #275b44;
+}
+
+.admin-torneo__delete-step.is-danger {
+  background: #572a2c;
+  color: #ffabab;
+  border: 1px solid #9e4545;
+}
+
+.admin-torneo__delete-step.is-pending {
+  background: #293827;
+  color: #929a91;
+  border: 1px solid #40523d;
+}
+
+.admin-torneo__delete-next,
+.admin-torneo__delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 17px;
+  font-size: 12px;
+  font-weight: 800;
+  transition: all 0.18s;
+}
+
+.admin-torneo__delete-next.is-enabled {
+  background: #f59e0b;
+  color: #1e281d;
+  cursor: pointer;
+}
+
+.admin-torneo__delete-next.is-enabled:hover {
+  background: #fbbf24;
+}
+
+.admin-torneo__delete-next.is-disabled {
+  background: #3b4d38;
+  color: #929a91;
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.admin-torneo__delete-confirm.is-enabled {
+  background: #dc2626;
+  color: #fff;
+  cursor: pointer;
+}
+
+.admin-torneo__delete-confirm.is-enabled:hover {
+  background: #ef4444;
+}
+
+.admin-torneo__delete-confirm.is-disabled {
+  background: #450a0a;
+  color: #e88b8b;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-torneo__modal button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-torneo__standings-panel > div:nth-child(2) {
+  scrollbar-width: thin;
+  scrollbar-color: #5a7056 #1e281d;
+}
+
+@keyframes admin-torneo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 840px) {
+  .admin-torneo__header {
+    padding: 20px;
+  }
+
+  .admin-torneo__list-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-torneo__fixture-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-torneo {
+    padding: 18px 14px 32px;
+    gap: 20px;
+  }
+
+  .admin-torneo__header {
+    padding: 18px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-torneo__header > div:last-child {
+    width: 100%;
+  }
+
+  .admin-torneo__header button {
+    flex: 1;
+  }
+
+  .admin-torneo__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .admin-torneo__tab {
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 9px 12px;
+  }
+
+  .admin-torneo__card {
+    padding: 17px;
+  }
+
+  .admin-torneo__card-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-torneo__fixture-panel {
+    padding: 16px;
+  }
+
+  .admin-torneo__modal {
+    padding: 18px;
+    max-height: 92vh;
+  }
+
+  .admin-torneo__form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-torneo__form-actions {
+    flex-direction: column;
+  }
+
+  .admin-torneo__form-actions > button {
+    width: 100%;
+    min-height: 40px;
+  }
+}
+
+/* VENTANA PRINCIPAL */
+
+.ub-modal-panel.admin-torneo__modal {
+  --torneo-primary: #65c556;
+  --torneo-bg: #293827;
+  --torneo-panel: #1e281d;
+  --torneo-border: #5a7056;
+  --torneo-muted: #a0a0a0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-width: 620px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--torneo-panel);
+  border: 1px solid var(--torneo-border);
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: 0 22px 75px rgba(0, 0, 0, 0.4);
+}
+
+.ub-modal-panel.admin-torneo__modal *,
+.ub-modal-panel.admin-torneo__modal *::before,
+.ub-modal-panel.admin-torneo__modal *::after {
+  box-sizing: border-box;
+}
+
+.ub-modal-panel.admin-torneo__modal > .admin-torneo__modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 26px;
+  background: var(--torneo-bg);
+  border-bottom: 1px solid var(--torneo-border);
+}
+
+.ub-modal-panel.admin-torneo__modal .admin-torneo__modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.ub-modal-panel.admin-torneo__modal > .admin-torneo__form-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 16px;
+  padding: 24px 26px 0;
+  background: var(--torneo-panel);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* Ocultar la barra sin impedir el desplazamiento */
+
+.ub-modal-panel.admin-torneo__modal
+  > .admin-torneo__form-stack::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tarjeta con información del encuentro */
+
+.ub-modal-panel.admin-torneo__modal > .admin-torneo__schedule-div-106 {
+  flex-shrink: 0;
+  margin: 20px 26px 0;
+  padding: 16px;
+  background: var(--torneo-bg);
+  border: 1px solid var(--torneo-border);
+  border-radius: 12px;
+}
+
+/* Conservar el borde rojo de advertencia */
+
+.ub-modal-panel.admin-torneo__modal--danger {
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+/* Indicador de los dos pasos de eliminación */
+
+.ub-modal-panel.admin-torneo__modal > .admin-torneo__delete-div-124 {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 18px 26px 0;
+  background: var(--torneo-panel);
+}
+
+.ub-modal-panel.admin-torneo__modal .admin-torneo__form-actions,
+.ub-modal-panel.admin-torneo__modal .admin-torneo__delete-div-137,
+.ub-modal-panel.admin-torneo__modal .admin-torneo__delete-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  gap: 12px;
+  margin: 8px -26px 0;
+  padding: 18px 26px;
+  background: var(--torneo-bg);
+  border-top: 1px solid var(--torneo-border);
+}
+
+@media (max-width: 560px) {
+  .ub-modal-panel.admin-torneo__modal {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .ub-modal-panel.admin-torneo__modal > .admin-torneo__modal-header {
+    padding: 18px 20px;
+  }
+
+  .ub-modal-panel.admin-torneo__modal > .admin-torneo__form-stack {
+    padding: 18px 20px 0;
+  }
+
+  .ub-modal-panel.admin-torneo__modal > .admin-torneo__schedule-div-106 {
+    margin: 16px 20px 0;
+  }
+
+  .ub-modal-panel.admin-torneo__modal > .admin-torneo__delete-div-124 {
+    padding: 16px 20px 0;
+  }
+
+  .ub-modal-panel.admin-torneo__modal .admin-torneo__form-actions,
+  .ub-modal-panel.admin-torneo__modal .admin-torneo__delete-div-137,
+  .ub-modal-panel.admin-torneo__modal .admin-torneo__delete-footer {
+    margin-left: -20px;
+    margin-right: -20px;
+    padding: 14px 20px;
+  }
+}
+
+/* Encabezado de Administración de Torneos */
+
+.admin-torneo__header > div:first-child > .admin-torneo__inline-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.admin-torneo__header .admin-torneo__title {
+  margin: 0;
+}
+
+.admin-torneo__header .admin-torneo__subtitle {
+  margin-top: 8px;
+}
+
+.admin-torneo__delete-footer > .admin-torneo__inline-actions {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}

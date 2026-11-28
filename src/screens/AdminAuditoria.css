@@ -1,0 +1,409 @@
+/* Complejo UB · Auditoría del administrador
+   Presentación de AdminAuditoria.tsx; el filtrado sigue en el componente. */
+.admin-auditoria {
+  --auditoria-green: var(--ub-color-primary, #65c556);
+  --auditoria-background: var(--ub-color-background, #293827);
+  --auditoria-surface: var(--ub-color-surface, #1e281d);
+  --auditoria-border: var(--ub-color-border, #5a7056);
+  --auditoria-muted: var(--ub-color-muted, #a0a0a0);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+  background: var(--auditoria-background);
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.admin-auditoria *,
+.admin-auditoria *::before,
+.admin-auditoria *::after {
+  box-sizing: border-box;
+}
+
+.admin-auditoria h1,
+.admin-auditoria h2,
+.admin-auditoria h3,
+.admin-auditoria p {
+  margin: 0;
+}
+
+/* Encabezado consistente con Dashboard, Resultados y Reportes. */
+.auditoria-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--auditoria-border);
+  border-radius: 20px;
+  background: var(--auditoria-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+}
+
+.auditoria-header__intro {
+  min-width: 0;
+}
+
+.auditoria-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--auditoria-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.auditoria-header h1 {
+  color: #fff;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.auditoria-header p {
+  max-width: 740px;
+  margin-top: 10px;
+  color: var(--auditoria-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auditoria-header__counter {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 165px;
+  padding: 15px 20px;
+  border: 1px solid #40543b;
+  border-radius: 14px;
+  background: #141b13;
+}
+
+.auditoria-header__counter span {
+  color: #bac7b5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.auditoria-header__counter strong {
+  color: var(--auditoria-green);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.auditoria-header__counter small {
+  color: var(--auditoria-muted);
+  font-size: 11px;
+}
+
+/* Panel principal y controles */
+.auditoria-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--auditoria-border);
+  border-radius: 18px;
+  background: var(--auditoria-surface);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
+}
+
+.auditoria-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 25px 26px 17px;
+}
+
+.auditoria-toolbar h2 {
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.auditoria-toolbar p {
+  margin-top: 6px;
+  color: var(--auditoria-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.auditoria-toolbar__count {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid #425b3e;
+  border-radius: 9px;
+  background: var(--auditoria-background);
+  color: #d7e7d0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auditoria-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 26px 24px;
+  padding: 7px;
+  border: 1px solid #40543b;
+  border-radius: 12px;
+  background: #151e14;
+  width: fit-content;
+  max-width: calc(100% - 52px);
+}
+
+.auditoria-filter {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 34px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #c3cdbf;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+
+.auditoria-filter:hover {
+  border-color: #46623f;
+  background: #293827;
+  color: #fff;
+}
+
+.auditoria-filter--active,
+.auditoria-filter--active:hover {
+  border-color: var(--auditoria-green);
+  background: var(--auditoria-green);
+  color: #172315;
+}
+
+.auditoria-filter:focus-visible {
+  outline: 2px solid var(--auditoria-green);
+  outline-offset: 3px;
+}
+
+/* Lista de eventos */
+.auditoria-list__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 26px;
+  border-top: 1px solid rgba(90, 112, 86, 0.55);
+  border-bottom: 1px solid rgba(90, 112, 86, 0.55);
+  background: rgba(41, 56, 39, 0.35);
+}
+
+.auditoria-list__heading strong {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.auditoria-list__heading span {
+  color: var(--auditoria-muted);
+  font-size: 11px;
+}
+
+.auditoria-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 26px;
+  border-bottom: 1px solid rgba(90, 112, 86, 0.3);
+  transition: background 0.16s;
+}
+
+.auditoria-event:last-child {
+  border-bottom: 0;
+}
+.auditoria-event:hover {
+  background: rgba(41, 56, 39, 0.46);
+}
+
+.auditoria-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  align-items: center;
+  min-width: 66px;
+  margin-top: 2px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.auditoria-badge--cancha {
+  color: #87e17b;
+  background: rgba(101, 197, 86, 0.12);
+  border-color: rgba(101, 197, 86, 0.38);
+}
+.auditoria-badge--torneo {
+  color: #83b7ff;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+.auditoria-badge--partido {
+  color: #f6bf68;
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.auditoria-badge--sancion {
+  color: #f28c8c;
+  background: rgba(229, 62, 62, 0.12);
+  border-color: rgba(229, 62, 62, 0.35);
+}
+.auditoria-badge--reserva {
+  color: #c4a1f9;
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.35);
+}
+.auditoria-badge--default {
+  color: #fff;
+  background: #293827;
+  border-color: var(--auditoria-border);
+}
+
+.auditoria-event__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.auditoria-event__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  margin-bottom: 6px;
+}
+
+.auditoria-event h3 {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.auditoria-event__admin {
+  color: #a7b5a2;
+  font-size: 11px;
+}
+
+.auditoria-event__body p {
+  color: #c0cbc0;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.auditoria-event__date {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  color: #b3c0ae;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.auditoria-event__date span {
+  color: var(--auditoria-green);
+  font-size: 16px;
+}
+
+.auditoria-empty {
+  padding: 62px 24px;
+  text-align: center;
+}
+
+.auditoria-empty h3 {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.auditoria-empty p {
+  margin-top: 8px;
+  color: var(--auditoria-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .auditoria-event {
+    flex-wrap: wrap;
+  }
+  .auditoria-event__date {
+    margin-left: 84px;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-auditoria {
+    gap: 16px;
+    padding: 18px 14px 30px;
+  }
+  .auditoria-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+    gap: 20px;
+  }
+  .auditoria-header__counter {
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .auditoria-toolbar {
+    padding: 20px 18px 15px;
+  }
+  .auditoria-filters {
+    margin: 0 18px 18px;
+    max-width: calc(100% - 36px);
+    width: auto;
+  }
+  .auditoria-filter {
+    flex: 1 1 auto;
+  }
+  .auditoria-list__heading {
+    padding: 13px 18px;
+  }
+  .auditoria-event {
+    padding: 17px 18px;
+    gap: 12px;
+  }
+  .auditoria-badge {
+    min-width: 64px;
+  }
+  .auditoria-event__date {
+    margin-left: 76px;
+  }
+}

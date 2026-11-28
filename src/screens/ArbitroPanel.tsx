@@ -1,411 +1,742 @@
-import React, { useState, useEffect } from 'react';
-import { useComplejo } from '../context/ComplejoContext';
-import { type FixtureMatch } from '../data/mockData';
-import { estadoVisiblePartido } from '../utils/partidos';
+import React, { useEffect, useRef, useState } from "react";
+import { useComplejo, mapPartidoFromApi } from "../context/ComplejoContext";
+import { partidosApi, equiposApi, authApi } from "../api/endpoints";
+import type { FixtureMatch } from "../data/mockData";
+import "./ArbitroPanel.css";
+import type { CurrentUser } from "../context/ComplejoContext";
 
 export interface ArbitroPanelProps {
   onNavigate?: (screen: any) => void;
 }
 
+// Estado mostrado al usuario: no cambia el estado guardado en MySQL.
+const estadoVisible = (partido: FixtureMatch): string => {
+  if (partido.status !== "Programado" || partido.isFreeDate) {
+    return partido.status;
+  }
+
+  const fecha = partido.date?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (!fecha) return partido.status;
+
+  const hoy = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  return fecha < hoy ? "Pendiente de resultado" : partido.status;
+};
+
+const claseEstado = (estado: string): string => {
+  if (estado === "Disputado") return "arb-status--played";
+  if (estado === "Suspendido") return "arb-status--suspended";
+  if (estado === "Reprogramado") return "arb-status--rescheduled";
+  if (estado === "Pendiente de resultado") return "arb-status--pending";
+  return "arb-status--scheduled";
+};
+
+type JugadorPlantel = { id: number; nombre: string; equipoId: number };
+type TarjetaAmarilla = {
+  team: string;
+  player: string;
+  minute: number;
+  jugadorId?: number;
+  equipoId?: number;
+};
+type TarjetaRoja = TarjetaAmarilla & { reason: string };
+
 export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
-  const { fixtures, saveMatchResult, tournaments } = useComplejo();
+  const { currentUser, setCurrentUser, userRole, saveMatchResult } =
+    useComplejo();
 
-  const [refereeName, setRefereeName] = useState('Sebastian Norjean (Árbitro)');
-  const [refereeMatricula, setRefereeMatricula] = useState('ARB-F5-091');
+  const [refereeName, setRefereeName] = useState("Verificando sesión...");
+  const [myMatches, setMyMatches] = useState<FixtureMatch[]>([]);
+  const [isLoadingMatches, setIsLoadingMatches] = useState(true);
+  const [matchesError, setMatchesError] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const u = localStorage.getItem('complejo_user');
-      if (u) {
-        const parsed = JSON.parse(u);
-        if (parsed.nombre) setRefereeName(parsed.nombre);
-        if (parsed.dni) setRefereeMatricula(`ARB-DNI-${parsed.dni}`);
+    let activo = true;
+
+    const cargarPartidos = async () => {
+      setRefereeName("Verificando sesión...");
+      setIsLoadingMatches(true);
+      setMatchesError(null);
+      setMyMatches([]);
+
+      try {
+        // El perfil verificado por el servidor es la fuente de verdad,
+        // no el rol o el nombre que puedan haber quedado en localStorage.
+        const perfil = (await authApi.getMe()) as {
+          id: number;
+          nombre: string;
+          rol: string;
+        };
+        if (!activo) return;
+
+        if (!perfil || !Number.isInteger(Number(perfil.id)) || !perfil.rol) {
+          throw new Error("No se pudo verificar la sesión actual.");
+        }
+
+        // Evitar mezclar los datos de una sesión vieja con otro token.
+
+        if (
+          !currentUser ||
+          Number(currentUser.id) !== Number(perfil.id) ||
+          currentUser.nombre !== perfil.nombre ||
+          currentUser.rol !== perfil.rol
+        ) {
+          localStorage.setItem("complejo_user", JSON.stringify(perfil));
+
+          setCurrentUser(perfil as CurrentUser);
+        }
+
+        setRefereeName(perfil.nombre?.trim() || "Sin identificar");
+
+        const esArbitro = perfil.rol === "Arbitro";
+        const esAdmin =
+          perfil.rol === "Administrador" || perfil.rol === "Superadministrador";
+
+        if (userRole === "arbitro" && !esArbitro) {
+          throw new Error(
+            "La sesión no corresponde a un árbitro. Cerrá sesión e ingresá con la cuenta correcta.",
+          );
+        }
+        if (!esArbitro && !esAdmin) {
+          throw new Error(
+            "Esta cuenta no tiene acceso a la planilla arbitral.",
+          );
+        }
+
+        // Un árbitro solo consulta sus encuentros asignados.
+        // El administrador conserva el acceso a la lista general.
+        const respuesta: unknown = await (esArbitro
+          ? partidosApi.getMisPartidosArbitro()
+          : partidosApi.getAll());
+        if (!activo) return;
+
+        if (!Array.isArray(respuesta)) {
+          throw new Error(
+            "El servidor devolvió una lista de partidos inválida.",
+          );
+        }
+
+        setMyMatches(
+          respuesta
+            .map((partido) => mapPartidoFromApi(partido))
+            .filter(
+              (partido: FixtureMatch) =>
+                !partido.isFreeDate && partido.status === "Programado",
+            ),
+        );
+      } catch (error: unknown) {
+        if (!activo) return;
+        setRefereeName("Sesión no verificada");
+        setMatchesError(
+          error instanceof Error
+            ? error.message
+            : "No se pudieron cargar los encuentros.",
+        );
+      } finally {
+        if (activo) setIsLoadingMatches(false);
       }
-    } catch {}
-  }, []);
+    };
 
-  // Filtrar partidos asignados a este árbitro o disponibles para arbitraje
-  const myMatches = fixtures.filter(
-    (m) =>
-      !m.isFreeDate &&
-      (m.refereeName?.toLowerCase().includes('sebastian') ||
-       m.refereeName?.toLowerCase().includes('árbitro') ||
-       m.refereeName?.toLowerCase().includes(refereeName.toLowerCase().split(' ')[0]) ||
-       m.refereeName?.toLowerCase().includes('sin') ||
-       m.refereeName?.toLowerCase().includes('designado'))
-  ).length > 0
-    ? fixtures.filter(
-        (m) =>
-          !m.isFreeDate &&
-          (m.refereeName?.toLowerCase().includes('sebastian') ||
-           m.refereeName?.toLowerCase().includes('árbitro') ||
-           m.refereeName?.toLowerCase().includes(refereeName.toLowerCase().split(' ')[0]) ||
-           m.refereeName?.toLowerCase().includes('sin') ||
-           m.refereeName?.toLowerCase().includes('designado'))
-      )
-    : fixtures.filter((m) => !m.isFreeDate);
+    void cargarPartidos();
+    return () => {
+      activo = false;
+    };
+  }, [currentUser?.id, userRole]);
 
-  const [selectedMatch, setSelectedMatch] = useState<FixtureMatch>(myMatches[0] || fixtures[0]);
+  const [selectedMatch, setSelectedMatch] = useState<FixtureMatch | null>(
+    myMatches[0] ?? null,
+  );
+  const [homeScore, setHomeScore] = useState(selectedMatch?.homeScore ?? 0);
+  const [awayScore, setAwayScore] = useState(selectedMatch?.awayScore ?? 0);
+  const [observations, setObservations] = useState(
+    selectedMatch?.observations ?? "",
+  );
+
+  const [cardPlayer, setCardPlayer] = useState("");
+  const [jugadoresPorEquipo, setJugadoresPorEquipo] = useState<{
+    home: JugadorPlantel[];
+    away: JugadorPlantel[];
+  }>({
+    home: [],
+    away: [],
+  });
+
+  const [cargandoJugadores, setCargandoJugadores] = useState(false);
+  const [errorJugadores, setErrorJugadores] = useState("");
+  const [cardTeam, setCardTeam] = useState<"home" | "away">("home");
+  const [cardType, setCardType] = useState<"amarilla" | "roja">("amarilla");
+  const [cardMinute, setCardMinute] = useState("");
+  const [cardReason, setCardReason] = useState("Conducta antideportiva");
+  const [yellowCards, setYellowCards] = useState<TarjetaAmarilla[]>(
+    selectedMatch?.yellowCards ?? [],
+  );
+  const [redCards, setRedCards] = useState<TarjetaRoja[]>(
+    selectedMatch?.redCards ?? [],
+  );
+  const [saveToast, setSaveToast] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
 
   useEffect(() => {
-    if ((!selectedMatch || !myMatches.some(m => m.id === selectedMatch.id)) && myMatches.length > 0) {
+    if (!saveToast) return;
+    const timer = window.setTimeout(() => setSaveToast(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [saveToast]);
+
+  const handleSelectMatch = (match: FixtureMatch) => {
+    if (savingRef.current) return;
+    setSaveError("");
+    setSaveToast(false);
+    setCardPlayer("");
+    setCardMinute("");
+    setSelectedMatch(match);
+    setHomeScore(match.homeScore ?? 0);
+    setAwayScore(match.awayScore ?? 0);
+    setObservations(match.observations ?? "");
+    setYellowCards(match.yellowCards ?? []);
+    setRedCards(match.redCards ?? []);
+    setCardTeam("home");
+  };
+
+  useEffect(() => {
+    if (!selectedMatch) {
+      setJugadoresPorEquipo({ home: [], away: [] });
+      return;
+    }
+
+    let activo = true;
+
+    setCargandoJugadores(true);
+    setErrorJugadores("");
+    setJugadoresPorEquipo({ home: [], away: [] });
+
+    const torneoId = Number(selectedMatch.tournamentId);
+
+    equiposApi
+      .getAll(torneoId)
+      .then((respuesta: unknown) => {
+        if (!activo) return;
+
+        if (!Array.isArray(respuesta)) {
+          throw new Error("No se pudo obtener el plantel de los equipos.");
+        }
+
+        const equipos = respuesta as Array<{
+          id: number;
+          nombre: string;
+          jugadores?: Array<{
+            fk_usuario_id: number;
+            nombre: string;
+            estado_invitacion: string;
+          }>;
+        }>;
+
+        const jugadoresDe = (nombreEquipo: string): JugadorPlantel[] => {
+          const equipo = equipos.find(
+            (e) =>
+              e.nombre.trim().toLowerCase() ===
+              nombreEquipo.trim().toLowerCase(),
+          );
+          if (!equipo) return [];
+          return (equipo.jugadores ?? [])
+            .filter((j) => j.estado_invitacion === "ACEPTADA")
+            .map((j) => ({
+              id: Number(j.fk_usuario_id),
+              nombre: String(j.nombre ?? "").trim(),
+              equipoId: Number(equipo.id),
+            }))
+            .filter((j) => Number.isInteger(j.id) && j.id > 0 && j.nombre);
+        };
+
+        setJugadoresPorEquipo({
+          home: jugadoresDe(selectedMatch.homeTeam),
+          away: jugadoresDe(selectedMatch.awayTeam),
+        });
+      })
+      .catch((err: unknown) => {
+        if (!activo) return;
+
+        setErrorJugadores(
+          err instanceof Error
+            ? err.message
+            : "No se pudieron cargar los jugadores.",
+        );
+      })
+      .finally(() => {
+        if (activo) setCargandoJugadores(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [selectedMatch?.id, selectedMatch?.tournamentId]);
+
+  useEffect(() => {
+    if (myMatches.length === 0) {
+      if (selectedMatch !== null) setSelectedMatch(null);
+    } else if (
+      !selectedMatch ||
+      !myMatches.some((m) => m.id === selectedMatch.id)
+    ) {
       handleSelectMatch(myMatches[0]);
     }
   }, [myMatches, selectedMatch]);
-  const [homeScore, setHomeScore] = useState<number>(selectedMatch?.homeScore ?? 0);
-  const [awayScore, setAwayScore] = useState<number>(selectedMatch?.awayScore ?? 0);
-  const [matchStatus, setMatchStatus] = useState<FixtureMatch['status']>(selectedMatch?.status || 'Programado');
-  const [observations, setObservations] = useState<string>(selectedMatch?.observations || '');
 
-  // Tarjetas temporales
-  const [cardPlayer, setCardPlayer] = useState('');
-  const [cardTeam, setCardTeam] = useState<'home' | 'away'>('home');
-  const [cardType, setCardType] = useState<'amarilla' | 'roja'>('amarilla');
-  const [cardMinute, setCardMinute] = useState<number>(15);
-  const [cardReason, setCardReason] = useState('Conducta antideportiva');
-  const [yellowCards, setYellowCards] = useState(selectedMatch?.yellowCards || []);
-  const [redCards, setRedCards] = useState(selectedMatch?.redCards || []);
-
-  const [saveToast, setSaveToast] = useState(false);
-
-  const handleSelectMatch = (m: FixtureMatch) => {
-    setSelectedMatch(m);
-    setHomeScore(m.homeScore ?? 0);
-    setAwayScore(m.awayScore ?? 0);
-    setMatchStatus(m.status);
-    setObservations(m.observations || '');
-    setYellowCards(m.yellowCards || []);
-    setRedCards(m.redCards || []);
-    setCardTeam('home');
-  };
+  const minuteNumber = Number(cardMinute);
+  const minuteValid =
+    cardMinute !== "" &&
+    Number.isInteger(minuteNumber) &&
+    minuteNumber >= 1 &&
+    minuteNumber <= 90;
 
   const handleAddCard = () => {
-    if (!cardPlayer.trim()) return;
-    const teamName = cardTeam === 'home' ? selectedMatch.homeTeam : selectedMatch.awayTeam;
+    const jugador = jugadoresPorEquipo[cardTeam].find(
+      (j) => String(j.id) === cardPlayer,
+    );
+    if (!selectedMatch || !jugador || !minuteValid) return;
 
-    if (cardType === 'amarilla') {
-      setYellowCards((prev) => [...prev, { team: teamName, player: cardPlayer, minute: cardMinute }]);
+    const datos = {
+      team:
+        cardTeam === "home" ? selectedMatch.homeTeam : selectedMatch.awayTeam,
+      player: jugador.nombre,
+      minute: minuteNumber,
+      jugadorId: jugador.id,
+      equipoId: jugador.equipoId,
+    };
+
+    if (cardType === "amarilla") {
+      setYellowCards((prev) => [...prev, datos]);
     } else {
-      setRedCards((prev) => [
-        ...prev,
-        { team: teamName, player: cardPlayer, minute: cardMinute, reason: cardReason }
-      ]);
+      setRedCards((prev) => [...prev, { ...datos, reason: cardReason }]);
     }
-    setCardPlayer('');
+
+    setCardPlayer("");
+    setCardMinute("");
   };
 
-  const handleSaveActa = (e: React.FormEvent) => {
-    e.preventDefault();
-    saveMatchResult(
-      selectedMatch.id,
-      homeScore,
-      awayScore,
-      matchStatus,
-      yellowCards,
-      redCards,
-      observations
-    );
-    setSaveToast(true);
-    setTimeout(() => setSaveToast(false), 3500);
+  // Eliminar una tarjeta cargada por error
+  const handleRemoveCard = (tipo: "amarilla" | "roja", indice: number) => {
+    if (tipo === "amarilla") {
+      setYellowCards((prev) => prev.filter((_, i) => i !== indice));
+    } else {
+      setRedCards((prev) => prev.filter((_, i) => i !== indice));
+    }
+  };
+
+  // Combinar amarillas y rojas y ordenar por minuto
+  const incidenciasOrdenadas = [
+    ...yellowCards.map((card, indice) => ({
+      ...card,
+      tipo: "amarilla" as const,
+      indice,
+    })),
+    ...redCards.map((card, indice) => ({
+      ...card,
+      tipo: "roja" as const,
+      indice,
+    })),
+  ].sort((a, b) => a.minute - b.minute);
+
+  const handleSaveActa = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedMatch || savingRef.current) return;
+
+    const partidoId = selectedMatch.id;
+    savingRef.current = true;
+    setIsSaving(true);
+    setSaveError("");
+    setSaveToast(false);
+
+    try {
+      await saveMatchResult(
+        partidoId,
+        homeScore,
+        awayScore,
+        "Disputado",
+        yellowCards,
+        redCards,
+        observations,
+      );
+
+      // El encuentro ya fue disputado y deja de figurar entre los pendientes.
+      setMyMatches((prev) =>
+        prev.filter((partido) => partido.id !== partidoId),
+      );
+      setSaveToast(true);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "No se pudo guardar el acta.",
+      );
+      // Se conservan marcador, tarjetas y observaciones para reintentar.
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
   };
 
   return (
-    <div className="flex-1 bg-[#293827] text-white font-['Inter',sans-serif] p-6 lg:p-8 min-h-full">
+    <div className="arb-page">
       {saveToast && (
-        <div className="fixed top-14 right-6 z-50 bg-[#1e281d] border-2 border-[#65c556] text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 animate-bounce">
-          <span className="text-xl">📋</span>
-          <div>
-            <p className="font-bold text-sm text-[#65c556]">¡Acta Arbitral Guardada con Éxito!</p>
-            <p className="text-xs text-[#a0a0a0]">El resultado y las estadísticas de torneo fueron actualizados.</p>
-          </div>
+        <div className="arb-toast" role="status">
+          <strong>¡Acta arbitral enviada!</strong>
+          <span>
+            El servidor confirmó el resultado. El encuentro salió de pendientes.
+          </span>
         </div>
       )}
 
-      {/* Top Banner Arbitral */}
-      <div className="bg-[#1e281d] border border-[#5a7056] rounded-2xl p-6 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="size-14 rounded-2xl bg-[rgba(101,197,86,0.15)] border-2 border-[#65c556] flex items-center justify-center text-3xl">
-            🟨
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-white">Panel Oficial del Árbitro</h1>
-              <span className="bg-[#65c556] text-[#293827] text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">
-                Colegiado AFA/UB
-              </span>
+      <div className="arb-container">
+        {/* ENCABEZADO */}
+        <header className="arb-header">
+          <div className="arb-header__intro">
+            <div className="arb-header__mark" aria-hidden="true">
+              UB
             </div>
-            <p className="text-sm text-[#a0a0a0] mt-0.5">
-              Árbitro Asignado: <strong className="text-white">{refereeName}</strong> (Matrícula: {refereeMatricula})
-            </p>
+            <div>
+              <span className="arb-eyebrow">ÁREA ARBITRAL</span>
+              <h1>Panel del Árbitro</h1>
+              <p>
+                Árbitro: <strong>{refereeName}</strong>
+              </p>
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {onNavigate && (
-            <button
-              type="button"
-              onClick={() => onNavigate('mis-torneos')}
-              className="bg-[#293827] hover:bg-[#3b4d38] border border-[#5a7056] text-[#65c556] hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
-            >
-              <span>🏆</span>
-              <span>Ver Fixture y Posiciones</span>
-            </button>
-          )}
-          <div className="bg-[#293827] border border-[#5a7056] px-4 py-2 rounded-xl text-center">
-            <span className="block text-[11px] text-[#a0a0a0] uppercase font-semibold">Partidos a Dirigir</span>
-            <span className="text-xl font-bold text-[#65c556]">{myMatches.length}</span>
+          <div className="arb-header__actions">
+            {onNavigate && (
+              <button
+                type="button"
+                className="arb-header__link"
+                onClick={() => onNavigate("mis-torneos")}
+              >
+                Ver Fixture y Posiciones
+              </button>
+            )}
           </div>
-          <div className="bg-[#293827] border border-[#5a7056] px-4 py-2 rounded-xl text-center">
-            <span className="block text-[11px] text-[#a0a0a0] uppercase font-semibold">Torneo Activo</span>
-            <span className="text-xl font-bold text-white">{tournaments[0]?.sport || 'Fútbol 5'}</span>
-          </div>
-        </div>
-      </div>
+        </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: List of assigned matches */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Mis Encuentros Asignados</h2>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {myMatches.map((m) => {
-              const isSelected = selectedMatch?.id === m.id;
-              return (
-                <div
-                  key={m.id}
-                  onClick={() => handleSelectMatch(m)}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#1e281d] border-[#65c556] shadow-lg shadow-[rgba(101,197,86,0.1)]'
-                      : 'bg-[#1e281d]/70 border-[#5a7056] hover:border-[#65c556]/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-[#65c556]">{m.round} • {m.tournamentName}</span>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded ${
-                        m.status === 'Disputado'
-                          ? 'bg-[rgba(101,197,86,0.2)] text-[#65c556]'
-                          : m.status === 'Suspendido'
-                          ? 'bg-[rgba(229,62,62,0.2)] text-[#e53e3e]'
-                          : 'bg-[rgba(245,158,11,0.2)] text-[#f59e0b]'
-                      }`}
-                    >
-                      {estadoVisiblePartido(m)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between py-1">
-                    <div className="font-bold text-sm text-white">{m.homeTeam}</div>
-                    {m.status === 'Disputado' ? (
-                      <div className="text-sm font-black text-[#65c556] px-2 py-0.5 bg-[#293827] rounded">
-                        {m.homeScore} - {m.awayScore}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[#a0a0a0] px-2 font-mono">VS</span>
-                    )}
-                    <div className="font-bold text-sm text-white">{m.awayTeam}</div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-[#a0a0a0] mt-2 pt-2 border-t border-[#3b4d38]">
-                    <span>📍 {m.court}</span>
-                    <span>⏰ {m.date}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Right Column: Digital Match Sheet (Planilla de Partido) */}
-        <div className="lg:col-span-7">
-          <div className="bg-[#1e281d] border border-[#5a7056] rounded-2xl p-6 flex flex-col gap-6">
-            <div className="flex items-center justify-between border-b border-[#5a7056] pb-4">
+        <div className="arb-layout">
+          {/* PARTIDOS */}
+          <section className="arb-matches" aria-labelledby="arb-matches-title">
+            <div className="arb-section-heading">
               <div>
-                <span className="text-xs text-[#65c556] font-bold uppercase tracking-wider">
-                  Planilla Digital de Partido
-                </span>
-                <h3 className="text-xl font-extrabold text-white mt-0.5">
-                  {selectedMatch.homeTeam} vs {selectedMatch.awayTeam}
-                </h3>
+                <span className="arb-eyebrow">AGENDA</span>
+                <h2 id="arb-matches-title">Mis Encuentros Asignados</h2>
               </div>
-              <div className="text-right text-xs text-[#a0a0a0]">
-                <p>Cancha: <strong className="text-white">{selectedMatch.court}</strong></p>
-                <p>Horario: <strong className="text-white">{selectedMatch.date}</strong></p>
-              </div>
+              <span className="arb-counter">{myMatches.length} partidos</span>
             </div>
 
-            <form onSubmit={handleSaveActa} className="flex flex-col gap-6">
-              {/* Score Inputs */}
-              <div className="bg-[#293827] border border-[#5a7056] rounded-xl p-5 flex flex-col gap-3">
-                <span className="text-xs font-semibold text-[#a0a0a0] uppercase tracking-wide">
-                  Marcador Oficial
-                </span>
-
-                <div className="flex items-center justify-around gap-4">
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="font-bold text-sm text-center max-w-[140px] truncate">{selectedMatch.homeTeam}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="99"
-                      value={homeScore}
-                      onChange={(e) => setHomeScore(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="size-16 bg-[#1e281d] border-2 border-[#65c556] rounded-xl text-center text-3xl font-black text-[#65c556] focus:outline-none"
-                    />
-                  </div>
-
-                  <span className="text-2xl font-black text-[#5a7056]">:</span>
-
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="font-bold text-sm text-center max-w-[140px] truncate">{selectedMatch.awayTeam}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="99"
-                      value={awayScore}
-                      onChange={(e) => setAwayScore(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="size-16 bg-[#1e281d] border-2 border-[#65c556] rounded-xl text-center text-3xl font-black text-[#65c556] focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Selector */}
-              <div>
-                <label className="text-xs font-semibold text-[#a0a0a0] uppercase block mb-2">
-                  Estado del Encuentro
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(['Programado', 'Disputado', 'Suspendido', 'Reprogramado'] as FixtureMatch['status'][]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setMatchStatus(st)}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                        matchStatus === st
-                          ? 'bg-[#65c556] text-[#293827] border-[#65c556]'
-                          : 'bg-[#293827] text-[#a0a0a0] border-[#5a7056] hover:text-white'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Disciplinary Section (Tarjetas y Sanciones) */}
-              <div className="border-t border-[#3b4d38] pt-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#a0a0a0] uppercase">
-                    Incidencias y Tarjetas
-                  </span>
-                  <span className="text-[11px] text-[#65c556]">Informe Disciplinario</span>
-                </div>
-
-                {/* List of cards */}
-                <div className="flex flex-wrap gap-2">
-                  {yellowCards.map((c, i) => (
-                    <span key={i} className="bg-[rgba(245,158,11,0.15)] text-[#f59e0b] border border-[rgba(245,158,11,0.3)] text-xs px-2.5 py-1 rounded-md flex items-center gap-1.5 font-medium">
-                      <span>🟨</span> {c.player} ({c.team}) - Min {c.minute}'
-                    </span>
-                  ))}
-                  {redCards.map((c, i) => (
-                    <span key={i} className="bg-[rgba(229,62,62,0.15)] text-[#e53e3e] border border-[rgba(229,62,62,0.3)] text-xs px-2.5 py-1 rounded-md flex items-center gap-1.5 font-medium">
-                      <span>🟥</span> {c.player} ({c.team}) - Min {c.minute}': {c.reason}
-                    </span>
-                  ))}
-                  {yellowCards.length === 0 && redCards.length === 0 && (
-                    <span className="text-xs text-[#a0a0a0] italic">Sin tarjetas registradas en este partido.</span>
-                  )}
-                </div>
-
-                {/* Form to add card */}
-                <div className="bg-[#293827] p-3.5 rounded-xl border border-[#5a7056] flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold text-white">Agregar Amonestación / Expulsión</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <select
-                      value={cardTeam}
-                      onChange={(e) => setCardTeam(e.target.value as 'home' | 'away')}
-                      className="bg-[#1e281d] border border-[#5a7056] text-xs text-white rounded px-2 py-1.5"
-                    >
-                      <option value="home">{selectedMatch.homeTeam}</option>
-                      <option value="away">{selectedMatch.awayTeam}</option>
-                    </select>
-
-                    <input
-                      type="text"
-                      placeholder="Nombre del jugador"
-                      value={cardPlayer}
-                      onChange={(e) => setCardPlayer(e.target.value)}
-                      className="bg-[#1e281d] border border-[#5a7056] text-xs text-white rounded px-2 py-1.5"
-                    />
-
-                    <select
-                      value={cardType}
-                      onChange={(e) => setCardType(e.target.value as 'amarilla' | 'roja')}
-                      className="bg-[#1e281d] border border-[#5a7056] text-xs text-white rounded px-2 py-1.5"
-                    >
-                      <option value="amarilla">🟨 Amarilla</option>
-                      <option value="roja">🟥 Roja Directa</option>
-                    </select>
-
-                    <input
-                      type="number"
-                      placeholder="Minuto"
-                      min="1"
-                      max="90"
-                      value={cardMinute}
-                      onChange={(e) => setCardMinute(parseInt(e.target.value) || 1)}
-                      className="bg-[#1e281d] border border-[#5a7056] text-xs text-white rounded px-2 py-1.5"
-                    />
-                  </div>
-
-                  {cardType === 'roja' && (
-                    <input
-                      type="text"
-                      placeholder="Motivo de expulsión (ej. Falta de último recurso, agresión verbal)"
-                      value={cardReason}
-                      onChange={(e) => setCardReason(e.target.value)}
-                      className="w-full bg-[#1e281d] border border-[#5a7056] text-xs text-white rounded px-2 py-1.5"
-                    />
-                  )}
-
+            <div className="arb-match-list">
+              {myMatches.length === 0 && (
+                <p className="arb-empty" role="status">
+                  {isLoadingMatches
+                    ? "Cargando encuentros asignados..."
+                    : matchesError
+                      ? `Error al cargar encuentros: ${matchesError}`
+                      : "Todavía no tenés encuentros asignados."}
+                </p>
+              )}
+              {myMatches.map((m) => {
+                const isSelected = selectedMatch?.id === m.id;
+                const shownStatus = estadoVisible(m);
+                return (
                   <button
                     type="button"
-                    onClick={handleAddCard}
-                    className="self-end bg-[#3b4d38] hover:bg-[#65c556] hover:text-[#293827] text-white text-xs font-semibold px-3 py-1.5 rounded transition-colors cursor-pointer"
+                    key={m.id}
+                    className={`arb-match-card${isSelected ? " is-selected" : ""}`}
+                    disabled={isSaving}
+                    onClick={() => handleSelectMatch(m)}
+                    aria-pressed={isSelected}
                   >
-                    + Registrar Tarjeta
+                    <div className="arb-match-card__top">
+                      <span className="arb-match-card__round">
+                        {m.round} · {m.tournamentName}
+                      </span>
+                      <span
+                        className={`arb-status ${claseEstado(shownStatus)}`}
+                      >
+                        {shownStatus}
+                      </span>
+                    </div>
+                    <div className="arb-match-card__teams">
+                      <strong>{m.homeTeam}</strong>
+                      <span
+                        className={
+                          m.status === "Disputado" ? "arb-result" : "arb-versus"
+                        }
+                      >
+                        {m.status === "Disputado"
+                          ? `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`
+                          : "VS"}
+                      </span>
+                      <strong>{m.awayTeam}</strong>
+                    </div>
+                    <div className="arb-match-card__bottom">
+                      <span>{m.court}</span>
+                      <span>
+                        {m.date} · {m.time}
+                      </span>
+                    </div>
                   </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* PLANILLA DEL PARTIDO */}
+          <section className="arb-sheet" aria-labelledby="arb-sheet-title">
+            {selectedMatch ? (
+              <>
+                <div className="arb-sheet__header">
+                  <div>
+                    <span className="arb-eyebrow">
+                      PLANILLA DIGITAL DE PARTIDO
+                    </span>
+                    <h2 id="arb-sheet-title">
+                      {selectedMatch.homeTeam} <span>vs</span>{" "}
+                      {selectedMatch.awayTeam}
+                    </h2>
+                  </div>
+                  <div className="arb-sheet__meta">
+                    <span>
+                      Cancha: <strong>{selectedMatch.court}</strong>
+                    </span>
+                    <span>
+                      Fecha: <strong>{selectedMatch.date}</strong>
+                    </span>
+                    <span>
+                      Hora: <strong>{selectedMatch.time}</strong>
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Referee Observations */}
-              <div>
-                <label className="text-xs font-semibold text-[#a0a0a0] uppercase block mb-1">
-                  Observaciones Generales e Informe del Árbitro
-                </label>
-                <textarea
-                  rows={3}
-                  value={observations}
-                  onChange={(e) => setObservations(e.target.value)}
-                  placeholder="Detallar condiciones de la cancha, comportamiento de las hinchadas, reclamos o situaciones atípicas..."
-                  className="w-full bg-[#293827] border border-[#5a7056] text-xs text-white rounded-xl p-3 focus:outline-none focus:border-[#65c556]"
-                />
-              </div>
+                <form
+                  className={`arb-form${isSaving ? " is-saving" : ""}`}
+                  onSubmit={handleSaveActa}
+                  aria-busy={isSaving}
+                >
+                  <div className="arb-score-panel">
+                    <h3 className="arb-field-title">Marcador oficial</h3>
+                    <div className="arb-score-panel__teams">
+                      <label className="arb-score-panel__team">
+                        <span title={selectedMatch.homeTeam}>
+                          {selectedMatch.homeTeam}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={99}
+                          value={homeScore}
+                          onChange={(e) =>
+                            setHomeScore(
+                              Math.max(0, parseInt(e.target.value, 10) || 0),
+                            )
+                          }
+                          aria-label={`Goles de ${selectedMatch.homeTeam}`}
+                        />
+                      </label>
+                      <span className="arb-score-panel__separator">:</span>
+                      <label className="arb-score-panel__team">
+                        <span title={selectedMatch.awayTeam}>
+                          {selectedMatch.awayTeam}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={99}
+                          value={awayScore}
+                          onChange={(e) =>
+                            setAwayScore(
+                              Math.max(0, parseInt(e.target.value, 10) || 0),
+                            )
+                          }
+                          aria-label={`Goles de ${selectedMatch.awayTeam}`}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <p className="arb-finalize-note">
+                    Al guardar el acta, el encuentro pasará automáticamente a{" "}
+                    <strong>Disputado</strong>.
+                  </p>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-xl bg-[#65c556] hover:bg-[#57ef40] text-[#293827] font-black text-sm tracking-wide transition-all shadow-lg shadow-[rgba(101,197,86,0.2)] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>💾</span> Guardar y Firmar Acta Oficial del Encuentro
-              </button>
-            </form>
-          </div>
+                  <div className="arb-discipline">
+                    <div className="arb-discipline__heading">
+                      <h3 className="arb-field-title">
+                        Incidencias y tarjetas
+                      </h3>
+                      <span>Informe disciplinario</span>
+                    </div>
+
+                    <div className="arb-card-tags">
+                      {incidenciasOrdenadas.map((card) => (
+                        <span
+                          key={`${card.tipo}-${card.indice}`}
+                          className={`arb-card-tag ${
+                            card.tipo === "amarilla"
+                              ? "arb-card-tag--yellow"
+                              : "arb-card-tag--red"
+                          }`}
+                        >
+                          <span>
+                            {card.tipo === "amarilla" ? "Amarilla" : "Roja"}
+                            {" · "}
+                            {card.player} ({card.team}){" · "}
+                            Min {card.minute}'
+                            {card.tipo === "roja" && card.reason
+                              ? ` · ${card.reason}`
+                              : ""}
+                          </span>
+
+                          <button
+                            type="button"
+                            className="arb-card-tag__remove"
+                            onClick={() =>
+                              handleRemoveCard(card.tipo, card.indice)
+                            }
+                            title="Eliminar incidencia"
+                            aria-label={`Eliminar tarjeta ${card.tipo} de ${card.player}`}
+                          >
+                            x
+                          </button>
+                        </span>
+                      ))}
+
+                      {incidenciasOrdenadas.length === 0 && (
+                        <span className="arb-card-tags__empty">
+                          Sin tarjetas registradas en este partido.
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="arb-add-card">
+                      <h4>Agregar amonestación / expulsión</h4>
+                      <div className="arb-add-card__fields">
+                        <select
+                          value={cardTeam}
+                          onChange={(e) => {
+                            setCardTeam(e.target.value as "home" | "away");
+                            setCardPlayer("");
+                          }}
+                          aria-label="Equipo del jugador"
+                        >
+                          <option value="home">{selectedMatch.homeTeam}</option>
+                          <option value="away">{selectedMatch.awayTeam}</option>
+                        </select>
+                        <select
+                          value={cardPlayer}
+                          onChange={(e) => setCardPlayer(e.target.value)}
+                          disabled={
+                            cargandoJugadores ||
+                            jugadoresPorEquipo[cardTeam].length === 0
+                          }
+                          aria-label="Jugador del equipo seleccionado"
+                        >
+                          <option value="">
+                            {cargandoJugadores
+                              ? "Cargando jugadores..."
+                              : "Seleccionar jugador"}
+                          </option>
+
+                          {jugadoresPorEquipo[cardTeam].map((jugador) => (
+                            <option key={jugador.id} value={String(jugador.id)}>
+                              {jugador.nombre}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={cardType}
+                          onChange={(e) =>
+                            setCardType(e.target.value as "amarilla" | "roja")
+                          }
+                          aria-label="Tipo de tarjeta"
+                        >
+                          <option value="amarilla">Amarilla</option>
+                          <option value="roja">Roja directa</option>
+                        </select>
+                        <label className="arb-add-card__minute">
+                          <span>Minuto</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={90}
+                            value={cardMinute}
+                            placeholder="Ej. 25"
+                            onChange={(e) => setCardMinute(e.target.value)}
+                            aria-label="Minuto de la incidencia"
+                          />
+                        </label>
+                      </div>
+                      {errorJugadores && (
+                        <p className="arb-save-error" role="alert">
+                          {errorJugadores}
+                        </p>
+                      )}
+                      {cardType === "roja" && (
+                        <input
+                          className="arb-add-card__reason"
+                          type="text"
+                          placeholder="Motivo de expulsión"
+                          value={cardReason}
+                          onChange={(e) => setCardReason(e.target.value)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className="arb-add-card__button"
+                        onClick={handleAddCard}
+                        disabled={
+                          !cardPlayer || !minuteValid || cargandoJugadores
+                        }
+                      >
+                        + Registrar tarjeta
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="arb-observations">
+                    <label
+                      className="arb-field-title"
+                      htmlFor="arb-observations-input"
+                    >
+                      Observaciones generales e informe del árbitro
+                    </label>
+                    <textarea
+                      id="arb-observations-input"
+                      rows={3}
+                      value={observations}
+                      onChange={(e) => setObservations(e.target.value)}
+                      placeholder="Detallar condiciones de la cancha, reclamos o situaciones atípicas..."
+                    />
+                  </div>
+
+                  {saveError && (
+                    <p className="arb-save-error" role="alert">
+                      {saveError}
+                    </p>
+                  )}
+                  <button
+                    className="arb-save-button"
+                    type="submit"
+                    disabled={isSaving}
+                  >
+                    {isSaving
+                      ? "Guardando acta..."
+                      : "Guardar y firmar acta oficial del encuentro"}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="arb-sheet__empty" role="status">
+                <h2 id="arb-sheet-title">Planilla digital</h2>
+                <p>Seleccioná un encuentro para completar su acta.</p>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>
@@ -413,4 +744,3 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
 };
 
 export default ArbitroPanel;
-

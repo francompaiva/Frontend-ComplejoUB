@@ -1,73 +1,80 @@
-
-import React, { useEffect, useMemo, useState } from 'react';
-import { useComplejo } from '../context/ComplejoContext';
-import type { FixtureMatch, StandingRow, Tournament } from '../data/mockData';
-import { IconPlus } from '../components/Icons';
-import TorneoDetalleModal from '../components/TorneoDetalleModal';
-import './MisTorneos.css';
-import { estadoVisiblePartido } from '../utils/partidos';
+import React, { useEffect, useMemo, useState } from "react";
+import { useComplejo } from "../context/ComplejoContext";
+import type { FixtureMatch, StandingRow, Tournament } from "../data/mockData";
+import { IconPlus } from "../components/Icons";
+import TorneoDetalleModal from "../components/TorneoDetalleModal";
+import "./MisTorneos.css";
+import { estadoVisiblePartido } from "../utils/partidos";
 
 interface MisTorneosProps {
   onNavigate: (screen: string) => void;
   onOpenInscripcion: (tournamentId?: string) => void;
 }
 
-type FiltroTorneos = 'actuales' | 'abiertos' | 'en-curso' | 'finalizados';
-type PestanaDetalle = 'posiciones' | 'fixture';
+type FiltroTorneos = "actuales" | "abiertos" | "en-curso" | "finalizados";
+type PestanaDetalle = "posiciones" | "fixture";
 
 const admiteInscripciones = (torneo: Tournament) =>
-  torneo.status === 'Inscripciones abiertas' &&
+  torneo.status === "Inscripciones abiertas" &&
   (torneo.registeredTeams || []).length < (torneo.maxTeams || 8);
 
-const claseEstado = (estado: Tournament['status']) =>
-  estado === 'Inscripciones abiertas'
-    ? 'is-open'
-    : estado === 'En curso'
-      ? 'is-progress'
-      : 'is-finished';
+const claseEstado = (estado: Tournament["status"]) =>
+  estado === "Inscripciones abiertas"
+    ? "is-open"
+    : estado === "En curso"
+      ? "is-progress"
+      : "is-finished";
 
 export const MisTorneos: React.FC<MisTorneosProps> = ({
-  onOpenInscripcion
+  onOpenInscripcion,
 }) => {
   const {
     tournaments,
+    tournamentsLoaded,
+    tournamentsError,
     standings,
     fixtures,
     userRole,
-    fetchTorneoData
+    fetchTorneoData,
   } = useComplejo();
 
-  const [filtro, setFiltro] = useState<FiltroTorneos>('actuales');
-  const [selectedTorneoId, setSelectedTorneoId] = useState('');
-  const [activeTab, setActiveTab] = useState<PestanaDetalle>('posiciones');
-  const [detailModalTorneo, setDetailModalTorneo] = useState<Tournament | null>(null);
+  const [filtro, setFiltro] = useState<FiltroTorneos>("actuales");
+  const [selectedTorneoId, setSelectedTorneoId] = useState("");
+  const [activeTab, setActiveTab] = useState<PestanaDetalle>("posiciones");
+  const [detailModalTorneo, setDetailModalTorneo] = useState<Tournament | null>(
+    null,
+  );
 
   // Torneos abiertos que todavía tienen cupos.
   const torneosAbiertos = useMemo(
     () => tournaments.filter(admiteInscripciones),
-    [tournaments]
+    [tournaments],
   );
 
   // Filtrado de torneos según su estado.
-  const torneosVisibles = useMemo(() => tournaments.filter((torneo) => {
-    if (filtro === 'actuales') {
-      return torneo.status !== 'Finalizado';
-    }
+  const torneosVisibles = useMemo(
+    () =>
+      tournaments.filter((torneo) => {
+        if (filtro === "actuales") {
+          return torneo.status !== "Finalizado";
+        }
 
-    if (filtro === 'abiertos') {
-      return torneo.status === 'Inscripciones abiertas';
-    }
+        if (filtro === "abiertos") {
+          return torneo.status === "Inscripciones abiertas";
+        }
 
-    if (filtro === 'en-curso') {
-      return torneo.status === 'En curso';
-    }
+        if (filtro === "en-curso") {
+          return torneo.status === "En curso";
+        }
 
-    return torneo.status === 'Finalizado';
-  }), [tournaments, filtro]);
+        return torneo.status === "Finalizado";
+      }),
+    [tournaments, filtro],
+  );
 
   // Selecciona un torneo real dentro del filtro actual.
   const selectedTorneo =
-    torneosVisibles.find(t => t.id === selectedTorneoId) ||
+    torneosVisibles.find((t) => t.id === selectedTorneoId) ||
     torneosVisibles[0] ||
     null;
 
@@ -79,12 +86,12 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
   }, [selectedTorneo?.id, fetchTorneoData]);
 
   const filteredFixtures = selectedTorneo
-    ? fixtures.filter(f =>
-        String(f.tournamentId) === String(selectedTorneo.id) ||
-        Boolean(
-          f.tournamentName &&
-          f.tournamentName.includes(selectedTorneo.name)
-        )
+    ? fixtures.filter(
+        (f) =>
+          String(f.tournamentId) === String(selectedTorneo.id) ||
+          Boolean(
+            f.tournamentName && f.tournamentName.includes(selectedTorneo.name),
+          ),
       )
     : [];
 
@@ -92,8 +99,8 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
     setSelectedTorneoId(id);
 
     document
-      .getElementById('torneo-activo-detalle')
-      ?.scrollIntoView({ behavior: 'smooth' });
+      .getElementById("torneo-activo-detalle")
+      ?.scrollIntoView({ behavior: "smooth" });
   };
 
   const abrirInscripcion = () => {
@@ -110,59 +117,54 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
   return (
     <div className="mt-page">
       <main className="mt-main">
-
         {/* ENCABEZADO */}
         <header className="mt-page-header">
           <div>
-            <h1 className="mt-page-title">
-              Torneos del Complejo
-            </h1>
+            <h1 className="mt-page-title">Torneos del Complejo</h1>
 
             <p className="mt-page-description">
               Competencias oficiales modalidad liga. Consultá posiciones,
               fixtures e inscribí a tu equipo.
             </p>
           </div>
-
         </header>
 
         {/* FILTROS DE TORNEOS */}
         <div className="mt-filters" aria-label="Filtrar torneos">
           <button
             type="button"
-            className={`mt-filter${filtro === 'actuales' ? ' is-active' : ''}`}
-            onClick={() => setFiltro('actuales')}
+            className={`mt-filter${filtro === "actuales" ? " is-active" : ""}`}
+            onClick={() => setFiltro("actuales")}
           >
             Actuales
           </button>
 
           <button
             type="button"
-            className={`mt-filter${filtro === 'abiertos' ? ' is-active' : ''}`}
-            onClick={() => setFiltro('abiertos')}
+            className={`mt-filter${filtro === "abiertos" ? " is-active" : ""}`}
+            onClick={() => setFiltro("abiertos")}
           >
             Inscripciones abiertas
           </button>
 
           <button
             type="button"
-            className={`mt-filter${filtro === 'en-curso' ? ' is-active' : ''}`}
-            onClick={() => setFiltro('en-curso')}
+            className={`mt-filter${filtro === "en-curso" ? " is-active" : ""}`}
+            onClick={() => setFiltro("en-curso")}
           >
             En curso
           </button>
 
           <button
             type="button"
-            className={`mt-filter${filtro === 'finalizados' ? ' is-active' : ''}`}
-            onClick={() => setFiltro('finalizados')}
+            className={`mt-filter${filtro === "finalizados" ? " is-active" : ""}`}
+            onClick={() => setFiltro("finalizados")}
           >
             Historial (finalizados)
           </button>
 
           <div className="mt-page-actions">
-        
-            {userRole !== 'arbitro' && torneosAbiertos.length > 0 && (
+            {userRole !== "arbitro" && torneosAbiertos.length > 0 && (
               <button
                 type="button"
                 onClick={abrirInscripcion}
@@ -176,13 +178,21 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
         </div>
 
         {/* LISTADO DE TORNEOS */}
-        {torneosVisibles.length === 0 ? (
+        {!tournamentsLoaded ? (
+          <div className="mt-empty-list" role="status">
+            Cargando torneos...
+          </div>
+        ) : tournamentsError ? (
+          <div className="mt-empty-list" role="alert">
+            {tournamentsError}
+          </div>
+        ) : torneosVisibles.length === 0 ? (
           <div className="mt-empty-list" role="status">
             {tournaments.length === 0
-              ? 'Todavía no hay torneos para mostrar.'
-              : filtro === 'finalizados'
-                ? 'Todavía no hay torneos finalizados.'
-                : 'No hay torneos en esta categoría.'}
+              ? "Todavía no hay torneos para mostrar."
+              : filtro === "finalizados"
+                ? "Todavía no hay torneos finalizados."
+                : "No hay torneos en esta categoría."}
           </div>
         ) : (
           <>
@@ -199,19 +209,17 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                     onKeyDown={(e) => {
                       if (
                         e.target === e.currentTarget &&
-                        (e.key === 'Enter' || e.key === ' ')
+                        (e.key === "Enter" || e.key === " ")
                       ) {
                         e.preventDefault();
                         handleSelectTorneo(torneo.id);
                       }
                     }}
-                    className={`mt-tournament-card${isSelected ? ' is-selected' : ''}`}
+                    className={`mt-tournament-card${isSelected ? " is-selected" : ""}`}
                   >
                     <div>
                       <div className="mt-card-topline">
-                        <span className="mt-sport-tag">
-                          {torneo.sport}
-                        </span>
+                        <span className="mt-sport-tag">{torneo.sport}</span>
 
                         <span
                           className={`mt-status-tag ${claseEstado(torneo.status)}`}
@@ -225,7 +233,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                       </h3>
 
                       <p className="mt-card-description">
-                        📅 {torneo.dates} | 👥 {' '}
+                        📅 {torneo.dates} | 👥{" "}
                         {(torneo.registeredTeams || []).length}/
                         {torneo.maxTeams || 8} Equipos
                       </p>
@@ -278,9 +286,9 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                     <button
                       type="button"
                       className={`mt-detail-tab${
-                        activeTab === 'posiciones' ? ' is-active' : ''
+                        activeTab === "posiciones" ? " is-active" : ""
                       }`}
-                      onClick={() => setActiveTab('posiciones')}
+                      onClick={() => setActiveTab("posiciones")}
                     >
                       Tabla de Posiciones
                     </button>
@@ -288,9 +296,9 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                     <button
                       type="button"
                       className={`mt-detail-tab${
-                        activeTab === 'fixture' ? ' is-active' : ''
+                        activeTab === "fixture" ? " is-active" : ""
                       }`}
-                      onClick={() => setActiveTab('fixture')}
+                      onClick={() => setActiveTab("fixture")}
                     >
                       Fixture & Partidos
                     </button>
@@ -298,7 +306,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                 </div>
 
                 {/* TABLA DE POSICIONES */}
-                {activeTab === 'posiciones' && (
+                {activeTab === "posiciones" && (
                   <div className="mt-table-scroll">
                     {standings.length === 0 ? (
                       <p className="mt-empty-detail">
@@ -328,16 +336,16 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                             return (
                               <tr
                                 key={team.team}
-                                className={idx === 0 ? 'is-leader' : ''}
+                                className={idx === 0 ? "is-leader" : ""}
                               >
                                 <td>
                                   <span
                                     className={`mt-rank${
                                       idx === 0
-                                        ? ' is-first'
+                                        ? " is-first"
                                         : idx === 1
-                                          ? ' is-second'
-                                          : ''
+                                          ? " is-second"
+                                          : ""
                                     }`}
                                   >
                                     {team.pos}
@@ -365,10 +373,10 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                                 <td
                                   className={
                                     diferencia > 0
-                                      ? 'mt-positive'
+                                      ? "mt-positive"
                                       : diferencia < 0
-                                        ? 'mt-negative'
-                                        : ''
+                                        ? "mt-negative"
+                                        : ""
                                   }
                                 >
                                   {diferencia > 0
@@ -385,7 +393,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                 )}
 
                 {/* FIXTURE Y PARTIDOS */}
-                {activeTab === 'fixture' && (
+                {activeTab === "fixture" && (
                   <div className="mt-fixture-content">
                     {filteredFixtures.length === 0 ? (
                       <p className="mt-empty-detail">
@@ -394,10 +402,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                     ) : (
                       <div className="mt-fixture-grid">
                         {filteredFixtures.map((match: FixtureMatch) => (
-                          <div
-                            key={match.id}
-                            className="mt-match-card"
-                          >
+                          <div key={match.id} className="mt-match-card">
                             <div className="mt-match-topline">
                               <span className="mt-match-round">
                                 {match.round} - {match.date} {match.time}
@@ -414,7 +419,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                               </div>
 
                               <div className="mt-match-score">
-                                {match.status === 'Disputado' ? (
+                                {match.status === "Disputado" ? (
                                   <span className="mt-score">
                                     {match.homeScore} - {match.awayScore}
                                   </span>
@@ -423,30 +428,29 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
                                     Fecha Libre
                                   </span>
                                 ) : (
-                                  <span className="mt-versus">
-                                    VS
-                                  </span>
+                                  <span className="mt-versus">VS</span>
                                 )}
                               </div>
 
                               <div className="mt-match-away">
                                 {match.isFreeDate
-                                  ? '(Descanso)'
+                                  ? "(Descanso)"
                                   : match.awayTeam}
                               </div>
                             </div>
 
                             <div className="mt-match-footer">
                               <span>
-                                Árbitro: {match.refereeName ||
-                                  'Designado por el complejo'}
+                                Árbitro:{" "}
+                                {match.refereeName ||
+                                  "Designado por el complejo"}
                               </span>
 
                               <span
                                 className={`mt-match-status${
-                                  match.status === 'Disputado'
-                                    ? ' is-played'
-                                    : ''
+                                  match.status === "Disputado"
+                                    ? " is-played"
+                                    : ""
                                 }`}
                               >
                                 {estadoVisiblePartido(match)}
@@ -464,7 +468,6 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
         )}
       </main>
 
-
       {/* MODAL DE DETALLES DEL TORNEO */}
       <TorneoDetalleModal
         isOpen={!!detailModalTorneo}
@@ -476,20 +479,18 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
         }}
         onVerFixture={(id) => {
           setSelectedTorneoId(id);
-          setActiveTab('fixture');
+          setActiveTab("fixture");
           setDetailModalTorneo(null);
-          setFiltro('actuales');
+          setFiltro("actuales");
 
-          if (
-            tournaments.find(t => t.id === id)?.status === 'Finalizado'
-          ) {
-            setFiltro('finalizados');
+          if (tournaments.find((t) => t.id === id)?.status === "Finalizado") {
+            setFiltro("finalizados");
           }
 
           setTimeout(() => {
             document
-              .getElementById('torneo-activo-detalle')
-              ?.scrollIntoView({ behavior: 'smooth' });
+              .getElementById("torneo-activo-detalle")
+              ?.scrollIntoView({ behavior: "smooth" });
           }, 150);
         }}
       />

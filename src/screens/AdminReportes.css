@@ -1,0 +1,412 @@
+/* COMPLEJO UB · Reportes del administrador
+   Presentación aislada de AdminReportes.tsx; sin reglas de negocio. */
+.admin-reportes {
+  --reportes-green: var(--ub-color-primary, #65c556);
+  --reportes-background: var(--ub-color-background, #293827);
+  --reportes-surface: var(--ub-color-surface, #1e281d);
+  --reportes-border: var(--ub-color-border, #5a7056);
+  --reportes-muted: var(--ub-color-muted, #a0a0a0);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+  background: var(--reportes-background);
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.admin-reportes *,
+.admin-reportes *::before,
+.admin-reportes *::after {
+  box-sizing: border-box;
+}
+
+.admin-reportes h1,
+.admin-reportes h2,
+.admin-reportes p {
+  margin: 0;
+}
+
+/* Encabezado: misma composición que Dashboard y Resultados */
+.reportes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 28px;
+  background: var(--reportes-surface);
+  border: 1px solid var(--reportes-border);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+}
+.reportes-header__intro {
+  min-width: 0;
+}
+.reportes-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--reportes-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+.reportes-header h1 {
+  color: #fff;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.reportes-header p {
+  max-width: 740px;
+  margin-top: 10px;
+  color: var(--reportes-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.reportes-header__counter {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 166px;
+  padding: 15px 20px;
+  background: #141b13;
+  border: 1px solid #40543b;
+  border-radius: 14px;
+}
+.reportes-header__counter > span {
+  color: #bac7b5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.reportes-header__counter strong {
+  color: var(--reportes-green);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.reportes-header__counter small {
+  color: var(--reportes-muted);
+  font-size: 11px;
+}
+
+/* Indicadores: cuatro tarjetas independientes */
+.reportes-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.reportes-kpi {
+  --reportes-accent: var(--reportes-green);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 150px;
+  padding: 22px;
+  overflow: hidden;
+  background: var(--reportes-surface);
+  border: 1px solid var(--reportes-border);
+  border-radius: 17px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
+}
+.reportes-kpi::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--reportes-accent);
+}
+.reportes-kpi--collected {
+  --reportes-accent: #65c556;
+}
+.reportes-kpi--projected {
+  --reportes-accent: #6fa9f4;
+}
+.reportes-kpi--occupancy {
+  --reportes-accent: #f1b651;
+}
+.reportes-kpi--sanctions {
+  --reportes-accent: #f17d7d;
+}
+.reportes-kpi__label {
+  color: #d4ded1;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+.reportes-kpi__value {
+  display: block;
+  margin-top: auto;
+  color: var(--reportes-accent);
+  font-size: clamp(24px, 2.25vw, 34px);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.reportes-kpi__unit {
+  font-size: 0.48em;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.reportes-kpi__detail {
+  color: var(--reportes-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Paneles generales */
+.reportes-panel {
+  min-width: 0;
+  padding: 26px;
+  background: var(--reportes-surface);
+  border: 1px solid var(--reportes-border);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.09);
+}
+.reportes-panel__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-bottom: 21px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid rgba(90, 112, 86, 0.45);
+}
+.reportes-panel__heading h2 {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.reportes-panel__heading p {
+  margin-top: 8px;
+  color: var(--reportes-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reportes-panel__tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 6px 11px;
+  color: #d7e7d0;
+  background: var(--reportes-background);
+  border: 1px solid #425b3e;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Ocupación por deporte */
+.reportes-sports {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.reportes-sport {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.reportes-sport__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.reportes-sport__name {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.reportes-sport__metrics {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+  color: var(--reportes-muted);
+  font-size: 12px;
+}
+.reportes-sport__revenue {
+  color: var(--reportes-green);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reportes-sport__percentage {
+  min-width: 52px;
+  padding: 5px 9px;
+  color: #fff;
+  background: var(--reportes-background);
+  border: 1px solid var(--reportes-border);
+  border-radius: 9px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.reportes-progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--reportes-background);
+  border: 1px solid rgba(90, 112, 86, 0.6);
+  border-radius: 99px;
+}
+.reportes-progress::-webkit-progress-bar {
+  background: var(--reportes-background);
+  border-radius: 99px;
+}
+.reportes-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #689e5f, #65c556);
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+.reportes-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #689e5f, #65c556);
+  border-radius: 99px;
+}
+
+/* Tabla de torneos */
+.reportes-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-color: #536a4e #1e281d;
+}
+.reportes-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  color: #c6d0c3;
+  font-size: 12px;
+  text-align: left;
+}
+.reportes-table th {
+  padding: 0 12px 16px;
+  color: #adbaa8;
+  border-bottom: 1px solid var(--reportes-border);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.reportes-table td {
+  padding: 17px 12px;
+  border-bottom: 1px solid rgba(90, 112, 86, 0.35);
+  vertical-align: middle;
+}
+.reportes-table th:first-child,
+.reportes-table td:first-child {
+  padding-left: 0;
+}
+.reportes-table th:last-child,
+.reportes-table td:last-child {
+  padding-right: 0;
+}
+.reportes-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.reportes-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.018);
+}
+.reportes-table__name {
+  color: #fff;
+  font-weight: 750;
+}
+.reportes-table__center {
+  text-align: center;
+}
+.reportes-table__right {
+  text-align: right;
+}
+.reportes-table__numbers {
+  font-variant-numeric: tabular-nums;
+}
+.reportes-table__income {
+  color: var(--reportes-green);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reportes-status {
+  display: inline-flex;
+  padding: 6px 10px;
+  border: 1px solid rgba(101, 197, 86, 0.35);
+  border-radius: 9px;
+  background: rgba(101, 197, 86, 0.12);
+  color: #8cde80;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reportes-table__empty {
+  padding: 26px 12px !important;
+  color: var(--reportes-muted);
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* Adaptación para notebook, tablet y móvil */
+@media (max-width: 1120px) {
+  .reportes-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .admin-reportes {
+    gap: 18px;
+    padding: 18px 14px 32px;
+  }
+  .reportes-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+  }
+  .reportes-header__counter {
+    align-items: flex-start;
+    min-width: 0;
+    width: 100%;
+  }
+  .reportes-panel {
+    padding: 20px 16px;
+  }
+  .reportes-panel__heading {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 500px) {
+  .reportes-kpis {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .reportes-kpi {
+    min-height: 126px;
+    padding: 19px;
+  }
+  .reportes-sport__metrics {
+    width: 100%;
+    justify-content: space-between;
+    gap: 7px 12px;
+  }
+  .reportes-sport__percentage {
+    margin-left: auto;
+  }
+}

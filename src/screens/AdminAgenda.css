@@ -1,0 +1,695 @@
+/* Complejo UB — Administración / Agenda
+   Estilos exclusivos de AdminAgenda.tsx. Nada de Tailwind en el JSX. */
+.agenda-page {
+  --agenda-green: var(--ub-color-primary, #65c556);
+  --agenda-surface: var(--ub-color-surface, #1e281d);
+  --agenda-bg: var(--ub-color-background, #293827);
+  --agenda-border: var(--ub-color-border, #5a7056);
+  --agenda-muted: var(--ub-color-muted, #a0a0a0);
+  min-height: 100%;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  background: var(--agenda-bg);
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.agenda-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--agenda-border);
+  border-radius: 20px;
+  background: var(--agenda-surface);
+}
+.agenda-header__intro {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.agenda-header__icon {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(101, 197, 86, 0.5);
+  border-radius: 15px;
+  background: rgba(101, 197, 86, 0.13);
+  color: var(--agenda-green);
+}
+.agenda-header__eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--agenda-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.agenda-header h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.agenda-header p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--agenda-muted);
+}
+.agenda-refresh {
+  height: 42px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  flex-shrink: 0;
+  color: var(--agenda-green);
+  background: #293827;
+  border: 1px solid #52694d;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.agenda-refresh:hover:not(:disabled) {
+  background: #344732;
+  border-color: var(--agenda-green);
+}
+.agenda-refresh:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.agenda-refresh__icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.agenda-refresh__icon.is-spinning {
+  animation: agenda-spin 0.75s linear infinite;
+}
+@keyframes agenda-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.agenda-toast {
+  position: fixed;
+  top: 90px;
+  right: 24px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: #1e281d;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.agenda-toast--success {
+  color: var(--agenda-green);
+}
+.agenda-toast--warning {
+  color: #f5b94d;
+}
+
+.agenda-weekend {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 18px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  border-radius: 14px;
+  color: #f6cf89;
+}
+.agenda-weekend__icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  background: rgba(245, 158, 11, 0.15);
+  border-radius: 10px;
+}
+.agenda-weekend p {
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0;
+}
+.agenda-weekend strong {
+  color: #fff;
+}
+
+/* FILTROS DE AGENDA: distribución equivalente a la Landing Page */
+.agenda-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 55px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  margin-bottom: 20px;
+}
+
+/* Primera fila: deportes */
+.agenda-sport-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 1390px);
+  margin: 0 auto;
+}
+
+.agenda-sport-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #5a7056;
+  border-radius: 12px;
+  background: #1e281d;
+  color: #c0c0c0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.agenda-sport-button:hover:not(.is-active) {
+  border-color: var(--agenda-green);
+  color: #fff;
+}
+
+.agenda-sport-button.is-active {
+  border-color: var(--agenda-green);
+  background: var(--agenda-green);
+  color: #293827;
+  box-shadow: 0 8px 16px rgba(101, 197, 86, 0.18);
+}
+
+/* Segunda fila: fechas, calendario y franjas */
+.agenda-filter-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1.12fr);
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.agenda-segment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid #5a7056;
+  border-radius: 12px;
+  background: #1e281d;
+}
+
+.agenda-segment .agenda-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a0a0a0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agenda-segment--shift .agenda-chip {
+  font-size: 12px;
+}
+
+.agenda-segment .agenda-chip:hover:not(.is-active) {
+  color: #fff;
+}
+
+.agenda-segment .agenda-chip.is-active {
+  background: var(--agenda-green);
+  color: #293827;
+  font-weight: 700;
+}
+
+.agenda-day-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 15px;
+  border: 1px solid #5a7056;
+  border-radius: 12px;
+  background: #1e281d;
+  color: var(--agenda-green);
+}
+
+.agenda-day-picker input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Estadísticas compactas */
+.agenda-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agenda-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 1px solid var(--agenda-border);
+  border-radius: 14px;
+  background: var(--agenda-surface);
+}
+
+.agenda-stat__label {
+  grid-column: 1;
+  grid-row: 1;
+  color: #bdc9b9;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.agenda-stat strong {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 800;
+  color: #fff;
+}
+
+.agenda-stat__foot {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--agenda-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.agenda-stat--reserved strong {
+  color: var(--agenda-green);
+}
+.agenda-stat--tournament strong {
+  color: #f3b03e;
+}
+.agenda-stat--free strong {
+  color: #73cee9;
+}
+
+.agenda-board {
+  min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--agenda-border);
+  border-radius: 18px;
+  background: var(--agenda-surface);
+  overflow: hidden;
+}
+.agenda-board__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--agenda-border);
+}
+.agenda-board__heading h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.agenda-board__heading p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--agenda-muted);
+  line-height: 1.5;
+}
+.agenda-board__date {
+  color: var(--agenda-green);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  flex-shrink: 0;
+}
+.agenda-board__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-color: #5a7056 #1e281d;
+}
+.agenda-board__scroll:focus-visible {
+  outline: 2px solid var(--agenda-green);
+  outline-offset: -2px;
+}
+.agenda-board__table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 760px;
+  text-align: left;
+  font-size: 12px;
+}
+.agenda-board__table thead {
+  background: #293827;
+}
+.agenda-board__table th {
+  text-align: left;
+  font-weight: 800;
+}
+.agenda-board__table thead th {
+  min-width: 235px;
+  padding: 12px 14px;
+  color: #c5d2c0;
+  border-bottom: 1px solid var(--agenda-border);
+}
+.agenda-board__court-name {
+  display: block;
+  font-size: 12px;
+  color: #fff;
+}
+.agenda-board__court-meta {
+  display: block;
+  margin-top: 5px;
+  font-weight: 500;
+  font-size: 10px;
+  color: var(--agenda-green);
+}
+.agenda-board__table th.agenda-board__time-col {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  min-width: 116px;
+  width: 116px;
+  background: #293827;
+  color: #b9c8b2;
+  border-right: 1px solid #41553e;
+  box-shadow: 5px 0 12px -10px #000;
+}
+.agenda-board__table thead th.agenda-board__time-col {
+  z-index: 6;
+}
+.agenda-board__table tbody th.agenda-board__time-col {
+  background: #1e281d;
+  color: var(--agenda-green);
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 13px 14px;
+}
+.agenda-board__table tbody td {
+  min-width: 235px;
+  padding: 7px 9px;
+  vertical-align: middle;
+}
+.agenda-board__table tbody tr:not(:last-child) > * {
+  border-bottom: 1px solid rgba(90, 112, 86, 0.28);
+}
+.agenda-board__table tbody tr:hover th.agenda-board__time-col {
+  background: #253424;
+}
+.agenda-board__empty {
+  color: var(--agenda-muted);
+  text-align: center;
+  padding: 48px 20px;
+  font-size: 13px;
+}
+
+.agenda-slot {
+  padding: 10px 12px;
+  min-height: 50px;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+}
+.agenda-slot__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.agenda-slot__heading strong {
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agenda-slot p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #b0bcac;
+}
+.agenda-slot__badge {
+  align-self: flex-start;
+  flex-shrink: 0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.agenda-slot--tournament {
+  background: rgba(245, 158, 11, 0.09);
+  border-color: rgba(245, 158, 11, 0.44);
+}
+.agenda-slot--tournament .agenda-slot__heading strong {
+  color: #ffbd55;
+}
+.agenda-slot--tournament .agenda-slot__badge {
+  background: #edaa3e;
+  color: #1e281d;
+}
+.agenda-slot--booking {
+  background: rgba(101, 197, 86, 0.08);
+  border-color: rgba(101, 197, 86, 0.42);
+}
+.agenda-slot--booking .agenda-slot__badge {
+  background: rgba(101, 197, 86, 0.19);
+  color: #a1e694;
+}
+.agenda-slot--booking.is-attended {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(34, 197, 94, 0.5);
+}
+.agenda-slot--booking.is-attended .agenda-slot__badge {
+  background: #48bf5b;
+  color: #122113;
+}
+.agenda-slot--booking.is-absent {
+  background: rgba(229, 62, 62, 0.1);
+  border-color: rgba(229, 62, 62, 0.58);
+}
+.agenda-slot--booking.is-absent .agenda-slot__badge {
+  background: #d44646;
+  color: #fff;
+}
+.agenda-slot--free {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(41, 56, 39, 0.7);
+  border-color: rgba(90, 112, 86, 0.27);
+  color: #b4c2af;
+  font-size: 12px;
+  font-weight: 600;
+}
+.agenda-slot__free-label {
+  color: var(--agenda-green);
+  font-size: 10px;
+}
+.agenda-slot__actions {
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid rgba(90, 112, 86, 0.45);
+  padding-top: 10px;
+}
+.agenda-slot__action {
+  flex: 1;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  transition: filter 0.15s;
+}
+.agenda-slot__action:hover {
+  filter: brightness(1.2);
+}
+.agenda-slot__action--present {
+  background: rgba(101, 197, 86, 0.16);
+  color: #8ee082;
+  border: 1px solid rgba(101, 197, 86, 0.52);
+}
+.agenda-slot__action--absent {
+  background: rgba(229, 62, 62, 0.12);
+  color: #f4a0a0;
+  border: 1px solid rgba(229, 62, 62, 0.5);
+}
+.agenda-page button:focus-visible,
+.agenda-page input:focus-visible {
+  outline: 2px solid var(--agenda-green);
+  outline-offset: 2px;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .agenda-sport-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .agenda-filter-toolbar {
+    grid-template-columns: minmax(0, 1fr) 190px;
+  }
+  .agenda-segment--shift {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .agenda-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .agenda-page {
+    padding: 18px 14px 32px;
+    gap: 16px;
+  }
+  .agenda-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+    gap: 18px;
+  }
+  .agenda-header__intro {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .agenda-header__icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  .agenda-header h1 {
+    font-size: 23px;
+  }
+  .agenda-refresh {
+    align-self: flex-start;
+  }
+  .agenda-filters {
+    gap: 12px;
+  }
+  .agenda-sport-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .agenda-sport-button {
+    min-height: 42px;
+    font-size: 11px;
+  }
+  .agenda-filter-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .agenda-segment--shift {
+    grid-column: auto;
+  }
+  .agenda-segment {
+    gap: 4px;
+    padding: 6px;
+  }
+  .agenda-segment .agenda-chip {
+    min-height: 36px;
+    font-size: 10px;
+    padding: 4px 2px;
+  }
+  .agenda-day-picker {
+    min-height: 48px;
+  }
+  .agenda-stats {
+    gap: 9px;
+  }
+  .agenda-stat {
+    padding: 12px;
+  }
+  .agenda-stat strong {
+    font-size: 24px;
+  }
+  .agenda-board__heading {
+    padding: 15px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .agenda-board__date {
+    text-align: left;
+  }
+  .agenda-toast {
+    right: 16px;
+    top: 80px;
+  }
+}

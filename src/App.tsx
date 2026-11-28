@@ -1,52 +1,54 @@
-import React, { useState, useEffect } from 'react';
-import { ComplejoProvider, useComplejo, type UserRole, type CurrentUser } from './context/ComplejoContext';
-import { apiClient } from './api/client';
-import LoginScreen from './screens/LoginScreen';
-import LandingPage from './screens/LandingPage';
-import MisReservas from './screens/MisReservas';
-import ArbitroPanel from './screens/ArbitroPanel';
-import AdminAgenda from './screens/AdminAgenda';
-import AdminOverview from './screens/AdminOverview';
-import AdminCanchas from './screens/AdminCanchas';
-import AdminTorneo from './screens/AdminTorneo';
-import AdminResultados from './screens/AdminResultados';
-import AdminReportes from './screens/AdminReportes';
-import AdminAuditoria from './screens/AdminAuditoria';
-import { AdminGestionUsuarios } from './screens/AdminGestionUsuarios';
-import AdminLayout from './screens/AdminLayout';
-import ConfirmacionPagoModal, { type BookingSlotInfo } from './components/ConfirmacionPagoModal';
-import InscripcionTorneoModal from './components/InscripcionTorneoModal';
-import MisTorneos from './screens/MisTorneos';
-import ErrorBoundary from './components/ErrorBoundary';
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import {
-  IconStadium,
+  ComplejoProvider,
+  useComplejo,
+  type UserRole,
+  type CurrentUser,
+} from "./context/ComplejoContext";
+import { apiClient } from "./api/client";
+import LoginScreen from "./screens/LoginScreen";
+import LandingPage from "./screens/LandingPage";
+import MisReservas from "./screens/MisReservas";
+import ArbitroPanel from "./screens/ArbitroPanel";
+import AdminAgenda from "./screens/AdminAgenda";
+import AdminOverview from "./screens/AdminOverview";
+import AdminCanchas from "./screens/AdminCanchas";
+import AdminTorneo from "./screens/AdminTorneo";
+import AdminResultados from "./screens/AdminResultados";
+import AdminReportes from "./screens/AdminReportes";
+import AdminAuditoria from "./screens/AdminAuditoria";
+import { AdminGestionUsuarios } from "./screens/AdminGestionUsuarios";
+import AdminLayout from "./screens/AdminLayout";
+import ConfirmacionPagoModal, {
+  type BookingSlotInfo,
+} from "./components/ConfirmacionPagoModal";
+import InscripcionTorneoModal from "./components/InscripcionTorneoModal";
+import MisTorneos from "./screens/MisTorneos";
+import ErrorBoundary from "./components/ErrorBoundary";
+import {
   IconBall,
-  IconTrophy,
-  IconCalendar,
-  IconClipboard,
-  IconChartBar,
   IconShield,
   IconCrown,
   IconWhistle,
-  IconLogout
-} from './components/Icons';
-import './App.css';
-import SiteFooter from './components/SiteFooter';
+  IconLogout,
+} from "./components/Icons";
+import "./App.css";
+import SiteFooter from "./components/SiteFooter";
 
 export type ScreenId =
-  | 'login'
-  | 'landing'
-  | 'mis-reservas'
-  | 'mis-torneos'
-  | 'arbitro'
-  | 'admin-agenda'
-  | 'admin-overview'
-  | 'admin-canchas'
-  | 'admin-torneo'
-  | 'admin-resultados'
-  | 'admin-reportes'
-  | 'admin-auditoria'
-  | 'admin-usuarios';
+  | "login"
+  | "landing"
+  | "mis-reservas"
+  | "mis-torneos"
+  | "arbitro"
+  | "admin-agenda"
+  | "admin-overview"
+  | "admin-canchas"
+  | "admin-torneo"
+  | "admin-resultados"
+  | "admin-reportes"
+  | "admin-auditoria"
+  | "admin-usuarios";
 
 interface AccountConfig {
   role: UserRole;
@@ -62,106 +64,226 @@ interface AccountConfig {
 
 const ACCOUNTS: Record<UserRole, AccountConfig> = {
   cliente: {
-    role: 'cliente',
-    name: 'Cliente',
-    title: 'Cliente / Capitán',
-    badge: 'Cliente',
+    role: "cliente",
+    name: "Cliente",
+    title: "Cliente / Capitán",
+    badge: "Cliente",
     iconNode: <IconBall size={18} className="text-[#65c556]" />,
-    primaryScreen: 'landing',
-    allowedScreens: ['landing', 'mis-reservas', 'mis-torneos'],
-    description: 'Gestión personal de reservas, pago de señas, cancelaciones y nómina de torneos.',
+    primaryScreen: "landing",
+    allowedScreens: ["landing", "mis-reservas", "mis-torneos"],
+    description:
+      "Gestión personal de reservas, pago de señas, cancelaciones y nómina de torneos.",
     permissions: [
-      'Reserva de turnos con seña del 30%',
-      'Cancelación con reintegro (>24h)',
-      'Inscripción de equipos en torneos',
-      'Consulta de posiciones y fixture'
-    ]
+      "Reserva de turnos con seña del 30%",
+      "Cancelación con reintegro (>24h)",
+      "Inscripción de equipos en torneos",
+      "Consulta de posiciones y fixture",
+    ],
   },
   arbitro: {
-    role: 'arbitro',
-    name: 'Árbitro',
-    title: 'Árbitro Oficial AFA/UB',
-    badge: 'Árbitro',
+    role: "arbitro",
+    name: "Árbitro",
+    title: "Árbitro Oficial AFA/UB",
+    badge: "Árbitro",
     iconNode: <IconWhistle size={18} className="text-yellow-400" />,
-    primaryScreen: 'arbitro',
-    allowedScreens: ['arbitro', 'mis-torneos'],
-    description: 'Planilla digital oficial de partidos asignados, tarjetas y actas de disciplina.',
+    primaryScreen: "arbitro",
+    allowedScreens: ["arbitro", "mis-torneos"],
+    description:
+      "Planilla digital oficial de partidos asignados, tarjetas y actas de disciplina.",
     permissions: [
-      'Planilla digital de partidos asignados',
-      'Carga de marcadores finales',
-      'Registro de amonestados y expulsados',
-      'Consulta de fixture y posiciones'
-    ]
+      "Planilla digital de partidos asignados",
+      "Carga de marcadores finales",
+      "Registro de amonestados y expulsados",
+      "Consulta de fixture y posiciones",
+    ],
   },
   admin: {
-    role: 'admin',
-    name: 'Administración General',
-    title: 'Administrador Complejo UB',
-    badge: 'Admin',
+    role: "admin",
+    name: "Administración General",
+    title: "Administrador Complejo UB",
+    badge: "Admin",
     iconNode: <IconShield size={18} className="text-[#65c556]" />,
-    primaryScreen: 'admin-agenda',
+    primaryScreen: "admin-agenda",
     allowedScreens: [
-      'admin-agenda',
-      'admin-overview',
-      'admin-canchas',
-      'admin-torneo',
-      'admin-resultados',
-      'admin-reportes',
-      'admin-auditoria',
-      'landing',
-      'mis-torneos',
-      'arbitro'
+      "admin-agenda",
+      "admin-overview",
+      "admin-canchas",
+      "admin-torneo",
+      "admin-resultados",
+      "admin-reportes",
+      "admin-auditoria",
+      "landing",
+      "mis-torneos",
+      "arbitro",
     ],
-    description: 'Control integral de canchas, tarifas, agenda, sanciones, reportes y auditoría.',
+    description:
+      "Control integral de canchas, tarifas, agenda, sanciones, reportes y auditoría.",
     permissions: [
-      'Agenda operativa y control de inasistencias',
-      'ABM de canchas, iluminación y precios',
-      'Creación de torneos y fixture Round-Robin',
-      'Métricas de facturación y logs de auditoría'
-    ]
+      "Agenda operativa y control de inasistencias",
+      "ABM de canchas, iluminación y precios",
+      "Creación de torneos y fixture Round-Robin",
+      "Métricas de facturación y logs de auditoría",
+    ],
   },
   superadmin: {
-    role: 'superadmin',
-    name: 'Superadministrador',
-    title: 'Superadmin Cátedra UB',
-    badge: 'Superadmin',
+    role: "superadmin",
+    name: "Superadministrador",
+    title: "Superadmin Cátedra UB",
+    badge: "Superadmin",
     iconNode: <IconCrown size={18} className="text-yellow-400" />,
-    primaryScreen: 'admin-agenda',
+    primaryScreen: "admin-agenda",
     allowedScreens: [
-      'admin-agenda',
-      'admin-overview',
-      'admin-canchas',
-      'admin-torneo',
-      'admin-resultados',
-      'admin-reportes',
-      'admin-auditoria',
-      'admin-usuarios',
-      'landing',
-      'mis-torneos',
-      'arbitro'
+      "admin-agenda",
+      "admin-overview",
+      "admin-canchas",
+      "admin-torneo",
+      "admin-resultados",
+      "admin-reportes",
+      "admin-auditoria",
+      "admin-usuarios",
+      "landing",
+      "mis-torneos",
+      "arbitro",
     ],
-    description: 'Control absoluto del complejo y gestión jerárquica de administradores por email.',
+    description:
+      "Control absoluto del complejo y gestión jerárquica de administradores por email.",
     permissions: [
-      'Alta y creación de cuentas administrativas',
-      'Promoción de usuarios registrados a Administrador',
-      'Revocación de privilegios administrativos',
-      'Acceso total a agenda, torneos, canchas y auditoría'
-    ]
-  }
+      "Alta y creación de cuentas administrativas",
+      "Promoción de usuarios registrados a Administrador",
+      "Revocación de privilegios administrativos",
+      "Acceso total a agenda, torneos, canchas y auditoría",
+    ],
+  },
 };
 
 const AppContent: React.FC = () => {
-  const { userRole, setUserRole, currentUser, setCurrentUser, bookCourt, unreadNotifsCount, isUserBanned } = useComplejo();
-  const [currentScreen, setCurrentScreen] = useState<ScreenId>('login');
-  const [adminSection, setAdminSection] = useState<string>('agenda');
+  const {
+    userRole,
+    setUserRole,
+    currentUser,
+    sessionReady,
+    setCurrentUser,
+    bookCourt,
+    unreadNotifsCount,
+    isUserBanned,
+  } = useComplejo();
+  // Mostrar de inmediato la última pantalla de la sesión guardada al pulsar F5.
+  // El contexto comprueba el token contra /auth/me en segundo plano.
+  const [currentScreen, setCurrentScreen] = useState<ScreenId>(() => {
+    if (!apiClient.getToken() || !currentUser) return "login";
+
+    try {
+      const guardado = sessionStorage.getItem("complejo_active_screen");
+      if (guardado) {
+        const dato = JSON.parse(guardado) as {
+          userId: number;
+          screen: ScreenId;
+        };
+        if (
+          Number(dato.userId) === Number(currentUser.id) &&
+          ACCOUNTS[userRole].allowedScreens.includes(dato.screen)
+        ) {
+          return dato.screen;
+        }
+      }
+    } catch {
+      // Si no hay pantalla recordada, abrimos el inicio de este perfil.
+    }
+
+    return ACCOUNTS[userRole].primaryScreen;
+  });
+  const [adminSection, setAdminSection] = useState<string>("agenda");
   const [isInscripcionOpen, setIsInscripcionOpen] = useState(false);
-  const [selectedTourneyIdForModal, setSelectedTourneyIdForModal] = useState<string | undefined>(undefined);
+  const [selectedTourneyIdForModal, setSelectedTourneyIdForModal] = useState<
+    string | undefined
+  >(undefined);
   const [isPagoOpen, setIsPagoOpen] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState<BookingSlotInfo | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<BookingSlotInfo | null>(
+    null,
+  );
+
+  // Restaurar la pantalla una vez verificada la sesión
+  useLayoutEffect(() => {
+    if (!sessionReady) return;
+
+    if (!currentUser) {
+      setCurrentScreen("login");
+      return;
+    }
+
+    const pantallasPermitidas = ACCOUNTS[userRole].allowedScreens;
+    let pantallaGuardada: ScreenId | null = null;
+
+    try {
+      const guardado = sessionStorage.getItem("complejo_active_screen");
+
+      if (guardado) {
+        const dato = JSON.parse(guardado) as {
+          userId: number;
+          screen: ScreenId;
+        };
+
+        if (
+          Number(dato.userId) === Number(currentUser.id) &&
+          pantallasPermitidas.includes(dato.screen)
+        ) {
+          pantallaGuardada = dato.screen;
+        }
+      }
+    } catch {
+      // Si hay datos inválidos, utilizamos la pantalla principal.
+    }
+
+    setCurrentScreen((pantallaActual) => {
+      if (
+        pantallaActual === "login" ||
+        !pantallasPermitidas.includes(pantallaActual)
+      ) {
+        return pantallaGuardada ?? ACCOUNTS[userRole].primaryScreen;
+      }
+
+      return pantallaActual;
+    });
+
+    // Mantener sincronizada la sección del administrador
+    if (pantallaGuardada?.startsWith("admin-")) {
+      setAdminSection(pantallaGuardada.replace("admin-", ""));
+    }
+  }, [sessionReady, currentUser?.id, userRole]);
+
+  // Recordar la sección actual para recuperarla con F5
+  useEffect(() => {
+    if (!sessionReady || !currentUser || currentScreen === "login") {
+      return;
+    }
+
+    sessionStorage.setItem(
+      "complejo_active_screen",
+      JSON.stringify({
+        userId: currentUser.id,
+        screen: currentScreen,
+      }),
+    );
+  }, [sessionReady, currentUser?.id, currentScreen]);
+
+  // Volver arriba al entrar o cambiar de pantalla
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentScreen]);
+
+  // Evitar que el navegador restaure un scroll anterior
+  useEffect(() => {
+    const anterior = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+
+    return () => {
+      window.history.scrollRestoration = anterior;
+    };
+  }, []);
 
   // Control de accesos por cuenta: Si la pantalla actual no está permitida para el rol activo, redirigir
   useEffect(() => {
-    if (currentScreen === 'login') return;
+    if (currentScreen === "login") return;
     const allowed = ACCOUNTS[userRole].allowedScreens;
     if (!allowed.includes(currentScreen)) {
       setCurrentScreen(ACCOUNTS[userRole].primaryScreen);
@@ -174,26 +296,31 @@ const AppContent: React.FC = () => {
   };
 
   // Login handler
+
   const handleLogin = async (role: UserRole) => {
-    let userObj: CurrentUser | null = currentUser;
-    if (!userObj) {
-      const stored = localStorage.getItem('complejo_user');
-      if (stored) {
-        try {
-          userObj = JSON.parse(stored);
-        } catch {
-          userObj = null;
-        }
-      }
+    const raw = localStorage.getItem("complejo_user");
+    let usuarioAutenticado: CurrentUser | null = null;
+
+    try {
+      usuarioAutenticado = raw ? (JSON.parse(raw) as CurrentUser) : null;
+    } catch {
+      usuarioAutenticado = null;
     }
-    await setUserRole(role, userObj);
-    if (role === 'admin' || role === 'superadmin') {
-      setCurrentScreen('admin-agenda');
-      setAdminSection('agenda');
-    } else if (role === 'arbitro') {
-      setCurrentScreen('arbitro');
+
+    if (!apiClient.getToken() || !usuarioAutenticado?.id) {
+      alert("No se pudo verificar el inicio de sesión. Intentá nuevamente.");
+      return;
+    }
+
+    await setUserRole(role, usuarioAutenticado);
+
+    if (role === "admin" || role === "superadmin") {
+      setCurrentScreen("admin-agenda");
+      setAdminSection("agenda");
+    } else if (role === "arbitro") {
+      setCurrentScreen("arbitro");
     } else {
-      setCurrentScreen('landing');
+      setCurrentScreen("landing");
     }
   };
 
@@ -201,29 +328,32 @@ const AppContent: React.FC = () => {
   const handleLogout = () => {
     apiClient.setToken(null);
     setCurrentUser(null);
-    localStorage.removeItem('complejo_user');
-    localStorage.removeItem('complejo_ub_token');
-    localStorage.removeItem('complejo_userParticipations');
-    localStorage.removeItem('complejo_invitations');
-    setCurrentScreen('login');
+    localStorage.removeItem("complejo_user");
+    localStorage.removeItem("complejo_ub_token");
+    localStorage.removeItem("complejo_userParticipations");
+    localStorage.removeItem("complejo_invitations");
+    sessionStorage.removeItem("complejo_active_screen");
+    setCurrentScreen("login");
   };
 
   // Admin section switcher
   const handleAdminNavigate = (section: string) => {
     setAdminSection(section);
-    if (section === 'agenda') setCurrentScreen('admin-agenda');
-    else if (section === 'overview') setCurrentScreen('admin-overview');
-    else if (section === 'canchas') setCurrentScreen('admin-canchas');
-    else if (section === 'torneo') setCurrentScreen('admin-torneo');
-    else if (section === 'resultados') setCurrentScreen('admin-resultados');
-    else if (section === 'reportes') setCurrentScreen('admin-reportes');
-    else if (section === 'auditoria') setCurrentScreen('admin-auditoria');
-    else if (section === 'usuarios') setCurrentScreen('admin-usuarios');
+    if (section === "agenda") setCurrentScreen("admin-agenda");
+    else if (section === "overview") setCurrentScreen("admin-overview");
+    else if (section === "canchas") setCurrentScreen("admin-canchas");
+    else if (section === "torneo") setCurrentScreen("admin-torneo");
+    else if (section === "resultados") setCurrentScreen("admin-resultados");
+    else if (section === "reportes") setCurrentScreen("admin-reportes");
+    else if (section === "auditoria") setCurrentScreen("admin-auditoria");
+    else if (section === "usuarios") setCurrentScreen("admin-usuarios");
   };
 
   const handleOpenPago = (slotData: BookingSlotInfo) => {
     if (isUserBanned) {
-      alert('Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No puedes realizar reservas.');
+      alert(
+        "Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No puedes realizar reservas.",
+      );
       return;
     }
     setSelectedSlot(slotData);
@@ -233,280 +363,233 @@ const AppContent: React.FC = () => {
   const handleConfirmPago = async () => {
     if (selectedSlot) {
       await bookCourt(
-        selectedSlot.courtId || '1',
+        selectedSlot.courtId || "1",
         selectedSlot.court,
-        (selectedSlot.sport as any) || 'Fútbol 5',
+        (selectedSlot.sport as any) || "Fútbol 5",
         selectedSlot.date,
-        selectedSlot.time
+        selectedSlot.time,
       );
       setIsPagoOpen(false);
       setSelectedSlot(null);
-      setCurrentScreen('mis-reservas');
+      setCurrentScreen("mis-reservas");
     }
   };
 
- 
-  const isAdminOrSuper = userRole === 'admin' || userRole === 'superadmin';
+  const isAdminOrSuper = userRole === "admin" || userRole === "superadmin";
 
   return (
     <div className="size-full min-h-screen bg-[#293827] flex flex-col font-['Inter',sans-serif]">
-      {/* Top Header Bar: Solid opaque background, high z-index */}
-      <header
-        className="border-b border-[#3b4d38] px-5 py-3 flex items-center justify-between gap-4 text-xs shadow-2xl"
-        style={{
-          position: 'sticky',
-          top: 0,
-          backgroundColor: '#141b13',
-          zIndex: 999,
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.6)'
-        }}
-      >
-        {/* Left: Brand & Active Account Badge */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div
+      {/* Encabezado global: el diseño está en App.css */}
+      <header className="app-header">
+        <div className="app-header__identity">
+          <button
+            type="button"
+            className="app-header__brand"
             onClick={() => {
-              if (isAdminOrSuper) setCurrentScreen('admin-agenda');
-              else if (userRole === 'arbitro') setCurrentScreen('arbitro');
-              else setCurrentScreen('landing');
+              if (isAdminOrSuper) setCurrentScreen("admin-agenda");
+              else if (userRole === "arbitro") setCurrentScreen("arbitro");
+              else setCurrentScreen("landing");
             }}
-            className="flex items-center gap-2.5 cursor-pointer select-none group"
             title="Complejo Deportivo UB - Ir al inicio"
           >
             <img
               src="/logo-ub.png"
               alt="Logo Complejo Deportivo UB"
-              className="app-header-logo"
+              className="app-header__logo"
             />
-            <span className="font-extrabold text-sm sm:text-base text-white tracking-tight">
-              Complejo Deportivo <strong className="text-[#65c556]">UB</strong>
+            <span className="app-header__brand-name">
+              Complejo Deportivo <strong>UB</strong>
             </span>
-          </div>
-
-          
+          </button>
         </div>
 
-        {/* Center: Action Navigation Buttons based on Role (Spacious gap-3, vector icons) */}
-        {currentScreen === 'login' ? (
-          <div className="text-[#a0a0a0] text-xs font-medium">
+        {currentScreen === "login" ? (
+          <p className="app-header__login-message">
             Acceso seguro con verificación de cuenta por correo electrónico
-          </div>
+          </p>
         ) : (
-          <nav className="flex items-center gap-3 flex-wrap">
-            {/* Nav Buttons for CLIENTE */}
-            {userRole === 'cliente' && (
+          <nav className="app-header__nav" aria-label="Navegación principal">
+            {/* Cliente */}
+            {userRole === "cliente" && (
               <>
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('landing')}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
-                    currentScreen === 'landing'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "landing" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("landing")}
+                  aria-current={
+                    currentScreen === "landing" ? "page" : undefined
+                  }
                 >
-                <span>Canchas & Turnos</span>
+                  <span>Canchas &amp; Turnos</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('mis-reservas')}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
-                    currentScreen === 'mis-reservas'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "mis-reservas" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("mis-reservas")}
+                  aria-current={
+                    currentScreen === "mis-reservas" ? "page" : undefined
+                  }
                 >
-                  
                   <span>Mis Reservas</span>
                   {unreadNotifsCount > 0 && (
-                    <span className="bg-[#e53e3e] text-white px-1.5 py-0.2 rounded-full text-[10px] font-black">
+                    <span className="app-header__notification-count">
                       {unreadNotifsCount}
                     </span>
                   )}
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('mis-torneos')}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
-                    currentScreen === 'mis-torneos'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "mis-torneos" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("mis-torneos")}
+                  aria-current={
+                    currentScreen === "mis-torneos" ? "page" : undefined
+                  }
                 >
-                  
-                  <span>Torneos & Fixture</span>
+                  <span>Torneos &amp; Fixture</span>
                 </button>
               </>
             )}
 
-            {/* Nav Buttons for ARBITRO */}
-            {userRole === 'arbitro' && (
+            {/* Árbitro */}
+            {userRole === "arbitro" && (
               <>
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('arbitro')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
-                    currentScreen === 'arbitro'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "arbitro" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("arbitro")}
+                  aria-current={
+                    currentScreen === "arbitro" ? "page" : undefined
+                  }
                 >
-                  <IconWhistle size={16} />
                   <span>Planilla Arbitral</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('mis-torneos')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
-                    currentScreen === 'mis-torneos'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "mis-torneos" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("mis-torneos")}
+                  aria-current={
+                    currentScreen === "mis-torneos" ? "page" : undefined
+                  }
                 >
-                  <IconTrophy size={16} />
-                  <span>Fixture & Posiciones</span>
+                  <span>Fixture y Posiciones</span>
                 </button>
               </>
             )}
 
-            {/* Nav Buttons for ADMIN / SUPERADMIN with generous spacing (gap-3) */}
+            {/* Administrador / Superadministrador */}
             {isAdminOrSuper && (
-              <div className="flex items-center gap-3 flex-wrap">
+              <>
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('agenda')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-agenda'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-agenda" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("agenda")}
+                  aria-current={
+                    currentScreen === "admin-agenda" ? "page" : undefined
+                  }
                 >
-                  <IconCalendar size={15} />
                   <span>Agenda</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('overview')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-overview'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-overview" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("overview")}
+                  aria-current={
+                    currentScreen === "admin-overview" ? "page" : undefined
+                  }
                 >
-                  <IconChartBar size={15} />
                   <span>Dashboard</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('canchas')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-canchas'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-canchas" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("canchas")}
+                  aria-current={
+                    currentScreen === "admin-canchas" ? "page" : undefined
+                  }
                 >
-                  <IconBall size={15} />
                   <span>Canchas</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('torneo')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-torneo'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-torneo" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("torneo")}
+                  aria-current={
+                    currentScreen === "admin-torneo" ? "page" : undefined
+                  }
                 >
-                  <IconTrophy size={15} />
                   <span>Torneos</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('resultados')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-resultados'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-resultados" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("resultados")}
+                  aria-current={
+                    currentScreen === "admin-resultados" ? "page" : undefined
+                  }
                 >
-                  <IconClipboard size={15} />
                   <span>Resultados</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('reportes')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-reportes'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-reportes" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("reportes")}
+                  aria-current={
+                    currentScreen === "admin-reportes" ? "page" : undefined
+                  }
                 >
-                  <IconChartBar size={15} />
                   <span>Reportes</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleAdminNavigate('auditoria')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 border ${
-                    currentScreen === 'admin-auditoria'
-                      ? 'bg-[#65c556] text-[#293827] border-[#65c556] font-bold shadow-md shadow-[rgba(101,197,86,0.2)]'
-                      : 'bg-[#1e281d] text-[#c0c0c0] border-[#3b4d38] hover:border-[#65c556] hover:text-white'
-                  }`}
+                  className={`app-header__nav-button ${currentScreen === "admin-auditoria" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("auditoria")}
+                  aria-current={
+                    currentScreen === "admin-auditoria" ? "page" : undefined
+                  }
                 >
-                  <IconShield size={15} />
                   <span>Auditoría</span>
                 </button>
 
-                {/* Exclusive Button for Superadmin: Gestión de Administradores */}
-                {userRole === 'superadmin' && (
+                {userRole === "superadmin" && (
                   <button
                     type="button"
-                    onClick={() => handleAdminNavigate('usuarios')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
-                      currentScreen === 'admin-usuarios'
-                        ? 'bg-amber-400 text-[#141b13] border-amber-400 font-extrabold shadow-md shadow-amber-400/25'
-                        : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25 hover:text-white'
-                    }`}
+                    className={`app-header__nav-button app-header__nav-button--superadmin ${currentScreen === "admin-usuarios" ? "is-active" : ""}`}
+                    onClick={() => handleAdminNavigate("usuarios")}
+                    aria-current={
+                      currentScreen === "admin-usuarios" ? "page" : undefined
+                    }
                   >
-                    <IconCrown size={15} />
                     <span>Gestión Admins</span>
                   </button>
                 )}
 
                 <button
                   type="button"
-                  onClick={() => setCurrentScreen('landing')}
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer flex items-center gap-1.5 border border-[#5a7056] bg-[#293827] text-[#65c556] hover:bg-[#3b4d38] hover:text-white"
+                  className={`app-header__nav-button app-header__nav-button--portal ${currentScreen === "landing" ? "is-active" : ""}`}
+                  onClick={() => setCurrentScreen("landing")}
+                  aria-current={
+                    currentScreen === "landing" ? "page" : undefined
+                  }
                   title="Ver portal como cliente"
                 >
-                  <IconStadium size={15} />
                   <span>Vista Portal</span>
                 </button>
-              </div>
+              </>
             )}
           </nav>
         )}
 
-        {/* Right: Global Actions */}
-        {/* Right: Global Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {currentScreen !== 'login' && (
+        <div className="app-header__actions">
+          {currentScreen !== "login" && (
             <button
               type="button"
+              className="app-header__logout"
               onClick={handleLogout}
-              className="bg-[#3d2424] hover:bg-[#c53030] text-[#ff8080] hover:text-white px-4 py-2 min-h-[36px] rounded-xl font-semibold transition border border-[rgba(229,62,62,0.3)] cursor-pointer text-xs flex items-center gap-2 shadow-sm"
               title="Cerrar sesión"
+              aria-label="Cerrar sesión"
             >
-              <IconLogout size={14} />
-              <span className="hidden sm:inline">Cerrar Sesión</span>
+              <IconLogout size={15} />
+              <span className="app-header__logout-label">Cerrar Sesión</span>
             </button>
           )}
         </div>
@@ -515,39 +598,48 @@ const AppContent: React.FC = () => {
       {/* Main Screen Rendering */}
       <ErrorBoundary>
         <main className="flex-1 flex flex-col">
-          {currentScreen === 'login' && <LoginScreen onLogin={handleLogin} />}
+          {currentScreen === "login" && <LoginScreen onLogin={handleLogin} />}
 
-          {currentScreen === 'landing' && (
+          {currentScreen === "landing" && (
             <LandingPage
-             
               onOpenInscripcion={handleOpenInscripcion}
               onOpenPago={handleOpenPago}
             />
           )}
 
-          {currentScreen === 'mis-reservas' && (
-            <MisReservas onNavigate={(screen) => setCurrentScreen(screen as ScreenId)} />
+          {currentScreen === "mis-reservas" && (
+            <MisReservas
+              onNavigate={(screen) => setCurrentScreen(screen as ScreenId)}
+            />
           )}
 
-          {currentScreen === 'mis-torneos' && (
+          {currentScreen === "mis-torneos" && (
             <MisTorneos
               onNavigate={(screen) => setCurrentScreen(screen as ScreenId)}
               onOpenInscripcion={handleOpenInscripcion}
             />
           )}
 
-          {currentScreen === 'arbitro' && (
-            <ArbitroPanel onNavigate={(screen) => setCurrentScreen(screen as ScreenId)} />
+          {currentScreen === "arbitro" && (
+            <ArbitroPanel
+              onNavigate={(screen) => setCurrentScreen(screen as ScreenId)}
+            />
           )}
 
-          {currentScreen === 'admin-agenda' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-agenda" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminAgenda />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-overview' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-overview" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminOverview
                 onNavigate={handleAdminNavigate}
                 onOpenInscripcion={handleOpenInscripcion}
@@ -555,46 +647,64 @@ const AppContent: React.FC = () => {
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-canchas' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-canchas" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminCanchas />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-torneo' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-torneo" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminTorneo onOpenInscripcion={handleOpenInscripcion} />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-resultados' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-resultados" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminResultados />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-reportes' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-reportes" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminReportes />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-auditoria' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-auditoria" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminAuditoria />
             </AdminLayout>
           )}
 
-          {currentScreen === 'admin-usuarios' && (
-            <AdminLayout activeSection={adminSection} onNavigate={handleAdminNavigate}>
+          {currentScreen === "admin-usuarios" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
               <AdminGestionUsuarios />
             </AdminLayout>
           )}
         </main>
       </ErrorBoundary>
 
-            {/* Footer compartido en todas las pantallas con sesión iniciada */}
-      {currentScreen !== 'login' && (
+      {/* Footer compartido en todas las pantallas con sesión iniciada */}
+      {currentScreen !== "login" && (
         <SiteFooter
           userRole={userRole}
           onNavigate={(screen) => setCurrentScreen(screen)}
