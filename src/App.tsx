@@ -387,35 +387,31 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="size-full min-h-screen bg-[#293827] flex flex-col font-['Inter',sans-serif]">
-      {/* Encabezado global: el diseño está en App.css */}
-      <header className="app-header">
-        <div className="app-header__identity">
-          <button
-            type="button"
-            className="app-header__brand"
-            onClick={() => {
-              if (isAdminOrSuper) setCurrentScreen("admin-agenda");
-              else if (userRole === "arbitro") setCurrentScreen("arbitro");
-              else setCurrentScreen("landing");
-            }}
-            title="Complejo Deportivo UB - Ir al inicio"
-          >
-            <img
-              src="/logo-ub.png"
-              alt="Logo Complejo Deportivo UB"
-              className="app-header__logo"
-            />
-            <span className="app-header__brand-name">
-              Complejo Deportivo <strong>UB</strong>
-            </span>
-          </button>
-        </div>
+      {/* Encabezado global (no se muestra en el acceso): el diseño está en App.css */}
+      {currentScreen !== "login" && (
+        <header className="app-header">
+          <div className="app-header__identity">
+            <button
+              type="button"
+              className="app-header__brand"
+              onClick={() => {
+                if (isAdminOrSuper) setCurrentScreen("admin-agenda");
+                else if (userRole === "arbitro") setCurrentScreen("arbitro");
+                else setCurrentScreen("landing");
+              }}
+              title="Complejo Deportivo UB - Ir al inicio"
+            >
+              <img
+                src="/logo-ub.png"
+                alt="Logo Complejo Deportivo UB"
+                className="app-header__logo"
+              />
+              <span className="app-header__brand-name">
+                Complejo Deportivo <strong>UB</strong>
+              </span>
+            </button>
+          </div>
 
-        {currentScreen === "login" ? (
-          <p className="app-header__login-message">
-            Acceso seguro con verificación de cuenta por correo electrónico
-          </p>
-        ) : (
           <nav className="app-header__nav" aria-label="Navegación principal">
             {/* Cliente */}
             {userRole === "cliente" && (
@@ -596,10 +592,8 @@ const AppContent: React.FC = () => {
               </>
             )}
           </nav>
-        )}
 
-        <div className="app-header__actions">
-          {currentScreen !== "login" && (
+          <div className="app-header__actions">
             <button
               type="button"
               className="app-header__account"
@@ -609,8 +603,6 @@ const AppContent: React.FC = () => {
             >
               <IconUsers size={16} />
             </button>
-          )}
-          {currentScreen !== "login" && (
             <button
               type="button"
               className="app-header__logout"
@@ -621,9 +613,9 @@ const AppContent: React.FC = () => {
               <IconLogout size={15} />
               <span className="app-header__logout-label">Cerrar Sesión</span>
             </button>
-          )}
-        </div>
-      </header>
+          </div>
+        </header>
+      )}
 
       {/* Main Screen Rendering */}
       <ErrorBoundary>

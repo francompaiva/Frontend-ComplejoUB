@@ -11,7 +11,7 @@
 
   box-sizing: border-box;
   width: 100%;
-  min-height: calc(100vh - 58px);
+  min-height: 100vh;
   padding: 56px 20px;
   display: flex;
   flex-direction: column;
@@ -246,12 +246,124 @@
   opacity: .55;
 }
 
+/* Avisos de error y confirmación del acceso. */
+.login-page .login-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+}
+.login-page .login-alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Verificación del correo con código de 6 dígitos. */
+.login-page .login-otp {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.login-page .login-otp__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(121, 145, 117, .40);
+}
+.login-page .login-otp__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--login-accent);
+  border-radius: 14px;
+  color: var(--login-accent);
+  background: rgba(101, 197, 86, .12);
+}
+.login-page .login-otp__step {
+  color: var(--login-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+.login-page .login-otp__title {
+  margin: 2px 0 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.3px;
+}
+.login-page .login-otp__text {
+  margin: 0;
+  color: #d2dcd0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.login-page .login-otp__text strong {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.login-page .login-otp__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.login-page .login-otp__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 68px;
+  /* Compensa el espaciado que queda después del último dígito. */
+  padding: 10px 0 10px 14px;
+  border: 1px solid rgba(117, 145, 111, .50);
+  border-radius: 12px;
+  outline: none;
+  color: #fff;
+  background: var(--login-field);
+  font: inherit;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 14px;
+  text-align: center;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.login-page .login-otp__input:focus {
+  border-color: var(--login-accent);
+  background: #2d3d2b;
+  box-shadow: 0 0 0 3px rgba(101, 197, 86, .14);
+}
+.login-page .login-otp__input::placeholder { color: rgba(156, 174, 153, .35); }
+.login-page .login-otp__hint {
+  color: var(--login-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.login-page .login-otp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.login-page .login-otp__actions .ub-link:disabled {
+  color: var(--login-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+.login-page .login-otp__back { color: var(--login-muted); }
+
 /* En ventanas chicas la tarjeta mantiene el contenido visible. */
 @media (max-width: 580px) {
   .login-page { padding: 22px 14px; }
   .login-page .login-card { max-width: 100%; padding: 26px 21px; }
   .login-page .login-brand-title { font-size: 23px; }
   .login-page .login-primary-button { max-width: 100%; }
+  .login-page .login-otp__actions { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .login-page .login-primary-button,

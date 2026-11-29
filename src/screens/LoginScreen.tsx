@@ -265,72 +265,51 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
 
         {/* VISTA 1: PASO 2 DE 2 - VERIFICACIÓN DE CÓDIGO OTP (Sin superposiciones) */}
         {isOtpModalOpen ? (
-          <div className="flex flex-col gap-5 animate-fadeIn">
-            <div className="flex items-center gap-3 pb-3 border-b border-[#5a7056]">
-              <div className="size-12 rounded-2xl bg-[rgba(101,197,86,0.15)] text-[#65c556] flex items-center justify-center border border-[#65c556] shrink-0">
-                <IconMail size={24} />
+          <div className="login-otp">
+            <div className="login-otp__header">
+              <div className="login-otp__icon">
+                <IconMail size={22} />
               </div>
               <div>
-                <span className="text-[11px] font-bold text-[#65c556] uppercase tracking-wider">Paso 2 de 2</span>
-                <h3 className="text-lg font-bold text-white tracking-tight">Verificación de Correo</h3>
-                <p className="text-xs text-[#a0a0a0]">Ingresa el código OTP de 6 dígitos</p>
+                <span className="login-otp__step">Paso 2 de 2</span>
+                <h2 className="login-otp__title">Verificá tu correo</h2>
               </div>
             </div>
 
-            <p className="text-xs text-[#c0c0c0] leading-relaxed">
-              Hemos enviado un código de activación a <strong className="text-white font-mono bg-[#293827] px-2 py-0.5 rounded border border-[#5a7056]">{otpEmail}</strong>. Ingrésalo a continuación para activar tu cuenta.
+            <p className="login-otp__text">
+              Ingresá el código de 6 dígitos que enviamos a <strong>{otpEmail}</strong> para activar tu cuenta.
             </p>
 
-            {otpSuccess && (
-              <div className="bg-[#14532d]/80 border border-[#22c55e] p-3 rounded-xl flex items-center gap-2 text-xs text-[#bbf7d0]">
-                <IconCheck size={14} className="text-[#22c55e] shrink-0" />
-                <span>{otpSuccess}</span>
-              </div>
-            )}
-
-            {otpError && (
-              <div className="bg-[#7f1d1d]/80 border border-[#ef4444] p-3 rounded-xl flex items-center gap-2 text-xs text-[#fecaca]">
-                <IconAlert size={14} className="text-[#ef4444] shrink-0" />
+            {otpError ? (
+              <p className="ub-form-error login-alert" role="alert">
+                <IconAlert size={16} />
                 <span>{otpError}</span>
-              </div>
+              </p>
+            ) : (
+              otpSuccess && (
+                <p className="ub-form-ok login-alert" role="status">
+                  <IconCheck size={16} />
+                  <span>{otpSuccess}</span>
+                </p>
+              )
             )}
 
             <form onSubmit={handleVerifyOtp} className="login-form">
-              <div className="flex flex-col items-center gap-2 my-2">
-                <label className="text-xs font-semibold text-[#a0a0a0]">Código de 6 Dígitos</label>
+              <div className="login-otp__field">
+                <label htmlFor="codigo-verificacion">Código de verificación</label>
                 <input
+                  id="codigo-verificacion"
                   type="text"
-                  maxLength={6}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   autoFocus
                   required
-                  placeholder="••••••"
+                  placeholder="000000"
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  className="bg-[#293827] border-2 border-[#65c556] rounded-2xl text-center text-3xl font-mono font-bold tracking-[12px] py-3 px-4 text-white focus:outline-none shadow-lg w-full max-w-[280px]"
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="login-otp__input"
                 />
-                <span className="text-[11px] text-[#a0a0a0]">Válido durante 15 minutos</span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-2">
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={resendCooldown > 0}
-                  className="text-[#65c556] hover:underline font-semibold disabled:text-[#a0a0a0] cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : '¿No recibiste el código? Reenviar'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOtpModalOpen(false);
-                    setActiveTab('register');
-                  }}
-                  className="text-[#a0a0a0] hover:text-white transition cursor-pointer"
-                >
-                  ← Modificar datos
-                </button>
+                <span className="login-otp__hint">Válido durante 15 minutos</span>
               </div>
 
               <button
@@ -339,17 +318,32 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 className="login-primary-button"
               >
                 {loadingOtp ? (
-                  <>
-                    <div className="size-4 border-2 border-[#293827] border-t-transparent rounded-full animate-spin" />
-                    <span>Verificando...</span>
-                  </>
+                  <span>Verificando...</span>
                 ) : (
                   <>
                     <IconCheck size={18} />
-                    <span>Verificar y Acceder</span>
+                    <span>Verificar y acceder</span>
                   </>
                 )}
               </button>
+
+              <div className="login-otp__actions">
+                <button
+                  type="button"
+                  className="ub-link"
+                  onClick={handleResendOtp}
+                  disabled={resendCooldown > 0}
+                >
+                  {resendCooldown > 0 ? `Reenviar código en ${resendCooldown} s` : '¿No te llegó? Reenviar código'}
+                </button>
+                <button
+                  type="button"
+                  className="ub-link login-otp__back"
+                  onClick={() => setIsOtpModalOpen(false)}
+                >
+                  ← {activeTab === 'register' ? 'Modificar datos' : 'Volver'}
+                </button>
+              </div>
             </form>
           </div>
         ) : recuperando ? (
@@ -439,10 +433,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
 
                 {/* Mensaje de Error en Rojo abajo de los campos */}
                 {loginError && (
-                  <div className="bg-[#7f1d1d]/90 border border-[#ef4444] p-3 rounded-xl flex items-start gap-2.5 text-xs text-[#fecaca] animate-fadeIn shadow-lg">
-                    <IconAlert size={16} className="shrink-0 text-[#ef4444] mt-0.5" />
-                    <span className="leading-relaxed font-semibold">{loginError}</span>
-                  </div>
+                  <p className="ub-form-error login-alert" role="alert">
+                    <IconAlert size={16} />
+                    <span>{loginError}</span>
+                  </p>
                 )}
 
                 <button
@@ -472,10 +466,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             {activeTab === 'register' && (
               <form onSubmit={handleRegisterSubmit} className="login-form">
                 {registerError && (
-                  <div className="bg-[#7f1d1d]/80 border border-[#ef4444] p-3.5 rounded-xl flex items-start gap-2.5 text-xs text-[#fecaca] animate-fadeIn">
-                    <IconAlert size={16} className="shrink-0 text-[#ef4444] mt-0.5" />
-                    <span className="leading-relaxed">{registerError}</span>
-                  </div>
+                  <p className="ub-form-error login-alert" role="alert">
+                    <IconAlert size={16} />
+                    <span>{registerError}</span>
+                  </p>
                 )}
 
                 {/* Campo Nombre */}
