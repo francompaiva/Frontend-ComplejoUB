@@ -257,3 +257,304 @@ body:has(.ub-modal-backdrop) {
     text-align: left;
   }
 }
+
+/* Mensaje de error de formularios */
+.ub-form-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ub-color-danger);
+  border-radius: var(--ub-radius-md);
+  background: rgba(229, 62, 62, 0.12);
+  color: #fecaca;
+  font-size: 13px;
+}
+
+/* Indicadores compactos */
+.ub-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.ub-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+  text-align: center;
+}
+
+.ub-stats strong {
+  color: var(--ub-color-primary);
+  font-size: 20px;
+}
+
+.ub-stats span {
+  color: var(--ub-color-text-secondary);
+  font-size: 11px;
+}
+
+/* Plantel del capitán */
+.ub-squad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ub-squad__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ub-squad__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-sm);
+  color: var(--ub-color-text);
+  font-size: 13px;
+}
+
+.ub-squad__state {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ub-squad__state--aceptada {
+  color: var(--ub-color-primary);
+}
+
+.ub-squad__state--pendiente {
+  color: var(--ub-color-warning);
+}
+
+.ub-squad__state--rechazada {
+  color: var(--ub-color-danger);
+}
+
+.ub-squad__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ub-squad__form .ub-input {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.ub-squad__form .ub-squad__dorsal {
+  flex: 0 1 90px;
+}
+
+/* Acciones de cada cancha */
+.admin-canchas__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.admin-canchas__actions > button {
+  flex: 1 1 auto;
+}
+
+/* Botones compactos */
+.ub-chip-button {
+  padding: 5px 10px;
+  border: 1px solid var(--ub-color-primary);
+  border-radius: var(--ub-radius-sm);
+  background: transparent;
+  color: var(--ub-color-primary);
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ub-chip-button:hover:not(:disabled) {
+  background: var(--ub-color-primary);
+  color: var(--ub-color-background);
+}
+
+.ub-chip-button--warning {
+  border-color: var(--ub-color-warning);
+  color: var(--ub-color-warning);
+}
+
+.ub-chip-button--warning:hover:not(:disabled) {
+  background: var(--ub-color-warning);
+}
+
+.ub-chip-button:disabled,
+.ub-inline-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ub-inline-remove {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ub-color-danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Formularios dentro de ventanas */
+.ub-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.ub-modal-form h3,
+.ub-modal-form p,
+.ub-sanctions h3,
+.ub-sanctions p {
+  margin: 0;
+}
+
+.ub-modal-form h3,
+.ub-sanctions h3,
+.ub-tournament-stats h3 {
+  color: var(--ub-color-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ub-modal-form p:not(.ub-form-error),
+.ub-sanctions p:not(.ub-form-error) {
+  color: var(--ub-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ub-modal-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Sanciones */
+.ub-sanctions {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.ub-sanctions__form,
+.ub-sanctions__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  color: var(--ub-color-text);
+}
+
+.ub-sanctions__list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 560px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ub-sanctions__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+}
+
+.ub-sanctions__list li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ub-sanctions__list li span,
+.ub-sanctions__list small {
+  color: var(--ub-color-muted);
+  font-size: 12px;
+}
+
+.ub-sanctions__list b {
+  color: var(--ub-color-warning);
+}
+
+/* Goleadores del acta arbitral */
+.ub-scorers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.ub-scorers__team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ub-color-text);
+  font-size: 13px;
+}
+
+.ub-scorers__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ub-color-text-secondary);
+}
+
+.ub-scorers__row .ub-input {
+  width: 72px;
+  text-align: center;
+}
+
+/* Estadísticas del torneo */
+.ub-tournament-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.ub-tournament-stats h3 {
+  margin: 8px 0 0;
+}
+
+.ub-tournament-stats .ub-stats {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.ub-tournament-stats .ub-stats strong {
+  font-size: 16px;
+}
+
+@media (max-width: 800px) {
+  .ub-sanctions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

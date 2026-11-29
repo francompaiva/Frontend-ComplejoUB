@@ -21,7 +21,7 @@ export interface BookingItem {
   totalPrice: number;
   depositPaid: number; // 30%
   remainingBalance: number; // 70%
-  status: 'Confirmada' | 'Pendiente' | 'Completada' | 'Cancelada';
+  status: 'Confirmada' | 'Pendiente' | 'Completada' | 'Cancelada' | 'Inasistencia';
   hoursUntilMatch: number; // determinado por backend
   aplicaDevolucion?: boolean; // determinado por la API del backend
   clientName: string;
@@ -36,6 +36,7 @@ export interface TournamentTeam {
   captain: string;
   captainEmail: string;
   playersCount: number;
+  confirmedCount?: number;
   players: { name: string; dni: string; position: string }[];
 }
 
@@ -43,7 +44,11 @@ export interface Tournament {
   id: string;
   name: string;
   sport: SportType;
-  status: 'Inscripciones abiertas' | 'En curso' | 'Finalizado';
+  status: 'Inscripciones abiertas' | 'En curso' | 'Finalizado' | 'Cancelado';
+  /** Estado guardado en la base, sin ajustes de visualización. */
+  rawStatus?: string;
+  minPlayers?: number;
+  maxPlayers?: number;
   entryFee: number;
   matchFee: number;
   maxTeams: number;
@@ -62,6 +67,10 @@ export interface FixtureMatch {
   round: string; // e.g. 'Fecha 1', 'Fecha 2'
   homeTeam: string;
   awayTeam: string;
+  homeTeamId?: number;
+  awayTeamId?: number;
+  sport?: SportType;
+  refereeId?: number;
   isFreeDate?: boolean; // Fecha libre rotativa para número impar de equipos
   freeTeamName?: string;
   date: string;
@@ -79,6 +88,8 @@ export interface FixtureMatch {
 
 export interface StandingRow {
   pos: number;
+  id?: number;
+  penalty?: number;
   team: string;
   pj: number;
   pg: number;
@@ -103,7 +114,7 @@ export interface AuditLogItem {
   adminName: string;
   action: string;
   detail: string;
-  type: 'cancha' | 'torneo' | 'partido' | 'sancion' | 'reserva';
+  type: 'cancha' | 'torneo' | 'partido' | 'sancion' | 'reserva' | 'equipo' | 'usuario';
 }
 
 export interface NotificationItem {
@@ -537,17 +548,17 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 // LISTA DE ESPERA
 export interface WaitlistEntry {
   id: string;
+  courtId: string;
   courtName: string;
+  sport: SportType;
+  pricePerHour: number;
   date: string;
   time: string;
-  userName: string;
-  userPhone: string;
   position: number;
+  hasPriority: boolean;
 }
 
 export const INITIAL_WAITLIST: WaitlistEntry[] = [
-  { id: 'w1', courtName: 'Cancha 1 – Fútbol 5', date: 'Hoy', time: '21:00 hs', userName: 'Gonzalo Martínez', userPhone: '11-4567-8901', position: 1 },
-  { id: 'w2', courtName: 'Pádel Cristal 1', date: 'Hoy', time: '20:00 hs', userName: 'Rodrigo De Paul', userPhone: '11-9876-5432', position: 1 }
 ];
 
 // INVITACIONES A EQUIPOS (RF-14, RF-15)
@@ -574,7 +585,17 @@ export interface UserTeamParticipation {
   sport?: string;
   role: string;
   dorsal?: number;
-  status: 'Activo' | 'Finalizado';
+  status: 'Activo' | 'Finalizado' | 'Cancelado';
+  canEdit?: boolean;
+  minPlayers?: number;
+  maxPlayers?: number;
+  squad?: {
+    id: number;
+    name: string;
+    dorsal?: number | null;
+    isCaptain: boolean;
+    invitation: 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA';
+  }[];
   isCaptain?: boolean;
   year?: string;
   subtitulo?: string;

@@ -19,32 +19,17 @@ import {
   formatDateSpanish,
   getDayOfWeekFromDateStr,
 } from "../utils/dateUtils";
-
-const ALL_HOURS = [
-  "09:00 hs",
-  "10:00 hs",
-  "11:00 hs",
-  "12:00 hs",
-  "13:00 hs",
-  "14:00 hs",
-  "15:00 hs",
-  "16:00 hs",
-  "17:00 hs",
-  "18:00 hs",
-  "19:00 hs",
-  "20:00 hs",
-  "21:00 hs",
-  "22:00 hs",
-  "23:00 hs",
-];
+import { ALL_HOURS } from "../utils/horarios";
 
 export const AdminAgenda: React.FC = () => {
   const {
     courts,
     bookings,
+    userRole,
     refreshAllData,
     confirmarAsistencia,
     markAbsence,
+    cancelBooking,
   } = useComplejo();
 
   // Fechas dinámicas de referencia sincronizadas con zona horaria de Argentina (UTC-3)
@@ -63,6 +48,9 @@ export const AdminAgenda: React.FC = () => {
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [agendaFixtures, setAgendaFixtures] = useState<FixtureMatch[]>([]);
+  const [estadoPartidos, setEstadoPartidos] = useState<
+    "cargando" | "listo" | "error"
+  >("cargando");
   const [toastMsg, setToastMsg] = useState<{
     text: string;
     type: "success" | "warn";
@@ -71,13 +59,26 @@ export const AdminAgenda: React.FC = () => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 3800);
   };
+
   const cargarPartidosAgenda = React.useCallback(async () => {
-    const data = await partidosApi.getAll();
-    if (!Array.isArray(data)) {
-      throw new Error("No se pudieron obtener los partidos");
+    setEstadoPartidos("cargando");
+
+    try {
+      const data = await partidosApi.getAll();
+
+      if (!Array.isArray(data)) {
+        throw new Error("No se pudieron obtener los partidos");
+      }
+
+      setAgendaFixtures(data.map((p: any) => mapPartidoFromApi(p)));
+
+      setEstadoPartidos("listo");
+    } catch (error) {
+      setEstadoPartidos("error");
+      throw error;
     }
-    setAgendaFixtures(data.map((p: any) => mapPartidoFromApi(p)));
   }, []);
+
   React.useEffect(() => {
     cargarPartidosAgenda().catch((error) => {
       console.error("Error al cargar partidos de la agenda:", error);
@@ -111,7 +112,7 @@ export const AdminAgenda: React.FC = () => {
   const displayedHours = useMemo(() => {
     return ALL_HOURS.filter((h) => {
       const hourNum = parseInt(h.split(":")[0], 10);
-      if (shiftFilter === "morning") return hourNum >= 9 && hourNum < 17;
+      if (shiftFilter === "morning") return hourNum < 17;
       if (shiftFilter === "evening") return hourNum >= 17;
       return true;
     });
@@ -128,7 +129,7 @@ export const AdminAgenda: React.FC = () => {
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await refreshAllData("admin");
+      await refreshAllData(userRole);
       await cargarPartidosAgenda();
       notify("Agenda sincronizada con MySQL exitosamente.", "success");
     } catch (err: any) {
@@ -142,7 +143,6 @@ export const AdminAgenda: React.FC = () => {
   const handleConfirmAttendance = async (booking: BookingItem) => {
     try {
       await confirmarAsistencia(booking.id);
-      await refreshAllData("admin");
       notify(
         `Asistencia confirmada para ${booking.clientName}. Se resetean inasistencias consecutivas.`,
         "success",
@@ -158,10 +158,11 @@ export const AdminAgenda: React.FC = () => {
   // Registrar inasistencia en MySQL
   const handleMarkAbsent = async (booking: BookingItem) => {
     try {
-      await markAbsence(booking.clientName, booking.courtName, booking.id);
-      await refreshAllData("admin");
+      const { suspended } = await markAbsence(booking.id);
       notify(
-        `Inasistencia registrada para ${booking.clientName}. Penalización computada en MySQL.`,
+        suspended
+          ? `Inasistencia registrada. ${booking.clientName} quedó con la cuenta suspendida.`
+          : `Inasistencia registrada para ${booking.clientName}.`,
         "warn",
       );
     } catch (err: any) {
@@ -172,8 +173,32 @@ export const AdminAgenda: React.FC = () => {
     }
   };
 
+  // Instante de inicio del turno, en horario argentino
+  const inicioReserva = (booking: BookingItem) =>
+    Date.parse(`${booking.date}T${booking.time.slice(0, 5)}:00-03:00`);
+
+  // Cancelación de una reserva por la administración
+  const handleCancelBooking = async (booking: BookingItem) => {
+    if (
+      !window.confirm(
+        `¿Cancelar la reserva de ${booking.clientName} en ${booking.courtName} (${booking.date}, ${booking.time})? Se le notificará al cliente.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      const { message } = await cancelBooking(booking.id);
+      notify(message, "success");
+    } catch (err: any) {
+      notify(
+        `Error al cancelar la reserva: ${err?.message || "Error inesperado"}`,
+        "warn",
+      );
+    }
+  };
+
   // Verificación de disponibilidad de cada celda
-  const getSlotDetails = (courtName: string, courtId: string, hour: string) => {
+  const getSlotDetails = (courtId: string, hour: string) => {
     const cleanHour = hour.replace(" hs", "").trim();
 
     // 1. Torneo Oficial asignado a esta cancha y hora en MySQL (todos los torneos)
@@ -182,9 +207,8 @@ export const AdminAgenda: React.FC = () => {
         !m.isFreeDate &&
         m.date === selectedDate &&
         m.time?.slice(0, 5) === cleanHour &&
-        (m.court === courtName ||
-          courtName.includes(m.court) ||
-          m.court.includes(courtName)),
+        m.status !== "Suspendido" &&
+        m.courtId === courtId,
     );
 
     if (matchOnCourt) {
@@ -201,10 +225,7 @@ export const AdminAgenda: React.FC = () => {
       (b) =>
         b.date === selectedDate &&
         b.time?.slice(0, 5) === cleanHour &&
-        (b.courtId === courtId ||
-          b.courtName === courtName ||
-          courtName.includes(b.courtName) ||
-          b.courtName.includes(courtName)) &&
+        b.courtId === courtId &&
         b.status !== "Cancelada",
     );
 
@@ -237,7 +258,7 @@ export const AdminAgenda: React.FC = () => {
 
     for (const court of filteredCourts) {
       for (const h of displayedHours) {
-        const slot = getSlotDetails(court.name, court.id, h);
+        const slot = getSlotDetails(court.id, h);
         if (slot.type === "booking") bookedCount++;
         else if (slot.type === "tournament") tournamentCount++;
         else freeCount++;
@@ -308,7 +329,7 @@ export const AdminAgenda: React.FC = () => {
         </button>
       </header>
 
-      {isWeekend && (
+      {isWeekend && estadoPartidos === "listo" && (
         <aside className="agenda-weekend">
           <div className="agenda-weekend__icon" aria-hidden="true">
             <IconTrophy size={19} />
@@ -413,7 +434,7 @@ export const AdminAgenda: React.FC = () => {
           >
             {[
               { value: "all" as const, label: "Todos los Horarios" },
-              { value: "morning" as const, label: "Mañana (9-16h)" },
+              { value: "morning" as const, label: "Mañana (8-16h)" },
               { value: "evening" as const, label: "Tarde/Noche (17-23h)" },
             ].map(({ value, label }) => (
               <button
@@ -440,19 +461,25 @@ export const AdminAgenda: React.FC = () => {
         </div>
         <div className="agenda-stat agenda-stat--reserved">
           <span className="agenda-stat__label">Reservas</span>
-          <strong>{dayStats.bookedCount}</strong>
+          <strong>
+            {estadoPartidos === "listo" ? dayStats.bookedCount : "—"}
+          </strong>
           <span className="agenda-stat__foot">
             Turnos ocupados por clientes
           </span>
         </div>
         <div className="agenda-stat agenda-stat--tournament">
           <span className="agenda-stat__label">Partidos oficiales</span>
-          <strong>{dayStats.tournamentCount}</strong>
+          <strong>
+            {estadoPartidos === "listo" ? dayStats.tournamentCount : "—"}
+          </strong>
           <span className="agenda-stat__foot">En las franjas visibles</span>
         </div>
         <div className="agenda-stat agenda-stat--free">
           <span className="agenda-stat__label">Horarios libres</span>
-          <strong>{dayStats.freeCount}</strong>
+          <strong>
+            {estadoPartidos === "listo" ? dayStats.freeCount : "—"}
+          </strong>
           <span className="agenda-stat__foot">
             De {dayStats.total} turnos posibles
           </span>
@@ -473,7 +500,17 @@ export const AdminAgenda: React.FC = () => {
           </div>
           <span className="agenda-board__date">{formattedSelectedDate}</span>
         </div>
-        {filteredCourts.length === 0 ? (
+
+        {estadoPartidos !== "listo" ? (
+          <div
+            className="agenda-board__empty"
+            role={estadoPartidos === "error" ? "alert" : "status"}
+          >
+            {estadoPartidos === "cargando"
+              ? "Consultando partidos. La disponibilidad se mostrará cuando finalice la carga."
+              : "No se pudieron verificar los partidos. Presioná Actualizar agenda para reintentar."}
+          </div>
+        ) : filteredCourts.length === 0 ? (
           <div className="agenda-board__empty" role="status">
             No hay canchas para el deporte seleccionado.
           </div>
@@ -509,7 +546,7 @@ export const AdminAgenda: React.FC = () => {
                       {hour}
                     </th>
                     {filteredCourts.map((court) => {
-                      const slot = getSlotDetails(court.name, court.id, hour);
+                      const slot = getSlotDetails(court.id, hour);
                       if (slot.type === "tournament") {
                         return (
                           <td key={court.id}>
@@ -557,6 +594,19 @@ export const AdminAgenda: React.FC = () => {
                               </p>
                               {!slot.isAttended && !slot.isAbsent && (
                                 <div className="agenda-slot__actions">
+                                  {inicioReserva(booking) > Date.now() && (
+                                    <button
+                                      type="button"
+                                      className="agenda-slot__action agenda-slot__action--absent"
+                                      onClick={() =>
+                                        handleCancelBooking(booking)
+                                      }
+                                      title="Cancelar la reserva del cliente"
+                                    >
+                                      <IconAlert size={13} /> Cancelar
+                                    </button>
+                                  )}
+                                  {inicioReserva(booking) <= Date.now() && (
                                   <button
                                     type="button"
                                     className="agenda-slot__action agenda-slot__action--present"
@@ -567,6 +617,9 @@ export const AdminAgenda: React.FC = () => {
                                   >
                                     <IconCheck size={13} /> Asistió
                                   </button>
+                                  )}
+                                  {inicioReserva(booking) + 3600000 <=
+                                    Date.now() && (
                                   <button
                                     type="button"
                                     className="agenda-slot__action agenda-slot__action--absent"
@@ -575,6 +628,7 @@ export const AdminAgenda: React.FC = () => {
                                   >
                                     <IconAlert size={13} /> Inasistió
                                   </button>
+                                  )}
                                 </div>
                               )}
                             </div>

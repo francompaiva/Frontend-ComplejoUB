@@ -3,6 +3,33 @@ import { useComplejo } from "../context/ComplejoContext";
 import { type AuditLogItem } from "../data/mockData";
 import "./AdminAuditoria.css";
 
+/** "REGISTRAR_INASISTENCIA" -> "Registrar inasistencia" */
+const accionLegible = (accion: string) => {
+  const texto = accion.replace(/_/g, " ").toLowerCase();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+
+const detalleLegible = (detalle: string) => {
+  try {
+    const datos = JSON.parse(detalle);
+    if (!datos || typeof datos !== "object") return detalle;
+    return Object.entries(datos)
+      .filter(([, valor]) => valor !== null && valor !== "")
+      .map(
+        ([clave, valor]) =>
+          `${clave
+            .replace(/_/g, " ")
+            .replace(/([a-z])([A-Z])/g, "$1 $2")
+            .toLowerCase()}: ${
+            typeof valor === "boolean" ? (valor ? "sí" : "no") : String(valor)
+          }`,
+      )
+      .join(" · ");
+  } catch {
+    return detalle;
+  }
+};
+
 export const AdminAuditoria: React.FC = () => {
   const { auditLogs } = useComplejo();
   const [filter, setFilter] = useState<string>("todos");
@@ -71,7 +98,7 @@ export const AdminAuditoria: React.FC = () => {
           role="group"
           aria-label="Filtrar eventos por tipo"
         >
-          {["todos", "cancha", "torneo", "partido", "sancion", "reserva"].map(
+          {["todos", "cancha", "torneo", "partido", "sancion", "reserva", "equipo", "usuario"].map(
             (f) => (
               <button
                 key={f}
@@ -106,12 +133,12 @@ export const AdminAuditoria: React.FC = () => {
 
                 <div className="auditoria-event__body">
                   <div className="auditoria-event__headline">
-                    <h3>{log.action}</h3>
+                    <h3>{accionLegible(log.action)}</h3>
                     <span className="auditoria-event__admin">
                       Por: {log.adminName}
                     </span>
                   </div>
-                  <p>{log.detail}</p>
+                  <p>{detalleLegible(log.detail)}</p>
                 </div>
 
                 <time className="auditoria-event__date">

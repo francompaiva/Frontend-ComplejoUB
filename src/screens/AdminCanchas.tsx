@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
-import { type SportType, SPORT_PRICING } from "../data/mockData";
+import type { Court, SportType } from "../data/mockData";
 import "./AdminCanchas.css";
 import { createPortal } from "react-dom";
 
 export const AdminCanchas: React.FC = () => {
-  const { courts, addCourt, toggleCourtStatus } = useComplejo();
+  const { courts, addCourt, updateCourt, deleteCourt, toggleCourtStatus } =
+    useComplejo();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [updatingCourtId, setUpdatingCourtId] = useState<string | null>(null);
 
@@ -14,7 +15,47 @@ export const AdminCanchas: React.FC = () => {
   const [sport, setSport] = useState<SportType>("Fútbol 5");
   const [surface, setSurface] = useState("Césped Sintético");
   const [hasLighting, setHasLighting] = useState(true);
-  const [price, setPrice] = useState(SPORT_PRICING["Fútbol 5"]);
+  const [price, setPrice] = useState("");
+
+  const [editing, setEditing] = useState<Court | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const abrirFormulario = (court: Court | null) => {
+    setEditing(court);
+    setCourtName(court?.name ?? "");
+    setSport(court?.sport ?? "Fútbol 5");
+    setSurface(court?.surface ?? "Césped Sintético");
+    setHasLighting(court?.hasLighting ?? true);
+    setPrice(court ? String(court.pricePerHour) : "");
+    setFormError(null);
+    setIsModalOpen(true);
+  };
+
+  const cerrarFormulario = () => {
+    if (!isSaving) setIsModalOpen(false);
+  };
+
+  const handleDeleteCourt = async (court: Court) => {
+    if (
+      updatingCourtId !== null ||
+      !window.confirm(
+        `¿Eliminar "${court.name}"? Dejará de estar disponible, pero se conserva su historial.`,
+      )
+    ) {
+      return;
+    }
+    setUpdatingCourtId(court.id);
+    try {
+      await deleteCourt(court.id);
+    } catch (err: unknown) {
+      window.alert(
+        err instanceof Error ? err.message : "No se pudo eliminar la cancha.",
+      );
+    } finally {
+      setUpdatingCourtId(null);
+    }
+  };
 
   const handleToggleCourt = async (courtId: string) => {
     if (updatingCourtId !== null) return;
@@ -32,26 +73,33 @@ export const AdminCanchas: React.FC = () => {
     }
   };
 
-  const handleSportChange = (s: SportType) => {
-    setSport(s);
-    setPrice(SPORT_PRICING[s]);
-  };
-
-  const handleCreateCourt = (e: React.FormEvent) => {
+  const handleSubmitCourt = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!courtName.trim()) return;
+    if (isSaving) return;
+    const pricePerHour = Number(price);
+    if (!courtName.trim()) {
+      setFormError("El nombre de la cancha es obligatorio.");
+      return;
+    }
+    if (!Number.isFinite(pricePerHour) || pricePerHour <= 0) {
+      setFormError("La tarifa por hora debe ser un número mayor a 0.");
+      return;
+    }
 
-    addCourt({
-      name: courtName,
-      sport,
-      surface,
-      hasLighting,
-      pricePerHour: price,
-      status: "activa",
-    });
-
-    setCourtName("");
-    setIsModalOpen(false);
+    setIsSaving(true);
+    setFormError(null);
+    const datos = { name: courtName, sport, surface, hasLighting, pricePerHour };
+    try {
+      if (editing) await updateCourt(editing.id, datos);
+      else await addCourt({ ...datos, status: "activa" });
+      setIsModalOpen(false);
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error ? err.message : "No se pudo guardar la cancha.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -71,7 +119,7 @@ export const AdminCanchas: React.FC = () => {
         <button
           type="button"
           className="admin-canchas__new-button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => abrirFormulario(null)}
         >
           <span className="admin-canchas__plus" aria-hidden="true">
             +
@@ -140,6 +188,23 @@ export const AdminCanchas: React.FC = () => {
 
             <div className="admin-canchas__card-footer">
               <span className="admin-canchas__next-slot">{c.nextSlot}</span>
+              <div className="admin-canchas__actions">
+                <button
+                  type="button"
+                  className="admin-canchas__toggle admin-canchas__toggle--activate"
+                  onClick={() => abrirFormulario(c)}
+                  disabled={updatingCourtId === c.id}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className="admin-canchas__toggle admin-canchas__toggle--maintenance"
+                  onClick={() => void handleDeleteCourt(c)}
+                  disabled={updatingCourtId === c.id}
+                >
+                  Eliminar
+                </button>
               <button
                 type="button"
                 onClick={() => void handleToggleCourt(c.id)}
@@ -154,6 +219,7 @@ export const AdminCanchas: React.FC = () => {
                   ? "Poner en Mantenimiento"
                   : "Habilitar Cancha"}
               </button>
+              </div>
             </div>
           </article>
         ))}
@@ -164,7 +230,7 @@ export const AdminCanchas: React.FC = () => {
           <div
             className="ub-modal-backdrop"
             onClick={(e) =>
-              e.target === e.currentTarget && setIsModalOpen(false)
+              e.target === e.currentTarget && cerrarFormulario()
             }
           >
             <div
@@ -176,12 +242,14 @@ export const AdminCanchas: React.FC = () => {
               <div className="admin-canchas__modal-header">
                 <div>
                   <span className="admin-canchas__eyebrow">INSTALACIONES</span>
-                  <h3 id="admin-canchas-modal-title">Alta de Nueva Cancha</h3>
+                  <h3 id="admin-canchas-modal-title">
+                    {editing ? "Editar Cancha" : "Alta de Nueva Cancha"}
+                  </h3>
                 </div>
                 <button
                   type="button"
                   aria-label="Cerrar ventana"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={cerrarFormulario}
                   className="admin-canchas__close"
                 >
                   ✕
@@ -189,7 +257,7 @@ export const AdminCanchas: React.FC = () => {
               </div>
 
               <form
-                onSubmit={handleCreateCourt}
+                onSubmit={handleSubmitCourt}
                 className="admin-canchas__form"
               >
                 <div className="admin-canchas__field">
@@ -202,6 +270,7 @@ export const AdminCanchas: React.FC = () => {
                     required
                     placeholder="Ej. Cancha 5 – Fútbol 5 Sintético"
                     value={courtName}
+                    maxLength={50}
                     onChange={(e) => setCourtName(e.target.value)}
                   />
                 </div>
@@ -214,14 +283,14 @@ export const AdminCanchas: React.FC = () => {
                     id="admin-canchas-sport"
                     value={sport}
                     onChange={(e) =>
-                      handleSportChange(e.target.value as SportType)
+                      setSport(e.target.value as SportType)
                     }
                   >
-                    <option value="Fútbol 5">Fútbol 5 ($18.000 / h)</option>
-                    <option value="Fútbol 8">Fútbol 8 ($24.000 / h)</option>
-                    <option value="Fútbol 11">Fútbol 11 ($35.000 / h)</option>
-                    <option value="Pádel">Pádel ($12.000 / h)</option>
-                    <option value="Tenis">Tenis ($14.000 / h)</option>
+                    <option value="Fútbol 5">Fútbol 5</option>
+                    <option value="Fútbol 8">Fútbol 8</option>
+                    <option value="Fútbol 11">Fútbol 11</option>
+                    <option value="Pádel">Pádel</option>
+                    <option value="Tenis">Tenis</option>
                   </select>
                 </div>
 
@@ -238,6 +307,22 @@ export const AdminCanchas: React.FC = () => {
                   />
                 </div>
 
+                <div className="admin-canchas__field">
+                  <label htmlFor="admin-canchas-price">
+                    Tarifa fija por hora ($)
+                  </label>
+                  <input
+                    id="admin-canchas-price"
+                    type="number"
+                    required
+                    min="1"
+                    step="1"
+                    placeholder="Ej. 18000"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                </div>
+
                 <div className="admin-canchas__checkbox-row">
                   <input
                     type="checkbox"
@@ -250,16 +335,30 @@ export const AdminCanchas: React.FC = () => {
                   </label>
                 </div>
 
+                {formError && (
+                  <p className="ub-form-error" role="alert">
+                    {formError}
+                  </p>
+                )}
+
                 <div className="admin-canchas__form-actions">
                   <button
                     type="button"
                     className="admin-canchas__cancel"
-                    onClick={() => setIsModalOpen(false)}
+                    onClick={cerrarFormulario}
                   >
                     Cancelar
                   </button>
-                  <button type="submit" className="admin-canchas__submit">
-                    Crear Cancha
+                  <button
+                    type="submit"
+                    className="admin-canchas__submit"
+                    disabled={isSaving}
+                  >
+                    {isSaving
+                      ? "Guardando..."
+                      : editing
+                        ? "Guardar Cambios"
+                        : "Crear Cancha"}
                   </button>
                 </div>
               </form>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
 import {
   IconTrophy,
@@ -7,63 +7,146 @@ import {
   IconCheck,
   IconWhistle,
 } from "../components/Icons";
-import { estadoVisiblePartido } from "../utils/partidos";
+import { estadoVisiblePartido, partidoComenzado } from "../utils/partidos";
+import { errorMarcador, unidadMarcador } from "../utils/deportes";
+import type { FixtureMatch } from "../data/mockData";
 import "./AdminResultados.css";
 
 export const AdminResultados: React.FC = () => {
-  const { fixtures, saveMatchResult } = useComplejo();
+  const { fixtures, tournaments, fetchTorneoData, saveMatchResult } =
+    useComplejo();
   const [scores, setScores] = useState<
-    Record<number, { home: number; away: number }>
+    Record<number, { home: string; away: string }>
   >({});
-  const [savedIds, setSavedIds] = useState<Set<number>>(new Set());
+  const [editingIds, setEditingIds] = useState<Set<number>>(new Set());
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [errores, setErrores] = useState<Record<number, string>>({});
   const [filterStatus, setFilterStatus] = useState<
     "all" | "pending" | "played"
   >("all");
-  const [searchTerm, setSearchTerm] = useState("");
+
+  const [selectedTorneoId, setSelectedTorneoId] = useState("");
+
+  useEffect(() => {
+    if (tournaments.length === 0) {
+      setSelectedTorneoId("");
+      return;
+    }
+
+    const existe = tournaments.some((t) => t.id === selectedTorneoId);
+
+    const torneoInicial =
+      tournaments.find((t) => t.status === "En curso") || tournaments[0];
+
+    const torneoId = existe ? selectedTorneoId : torneoInicial.id;
+
+    if (torneoId !== selectedTorneoId) {
+      setSelectedTorneoId(torneoId);
+      return;
+    }
+
+    void fetchTorneoData(torneoId);
+  }, [tournaments, selectedTorneoId, fetchTorneoData]);
 
   // Partidos jugables (excluyendo fechas libres)
-  const playableMatches = fixtures.filter((f) => !f.isFreeDate);
+
+  const playableMatches = fixtures.filter(
+    (f) => !f.isFreeDate && String(f.tournamentId) === String(selectedTorneoId),
+  );
+
+  const playedCount = playableMatches.filter(
+    (m) => m.status === "Disputado",
+  ).length;
+
+  const pendingCount = playableMatches.length - playedCount;
 
   const filteredMatches = playableMatches.filter((match) => {
-    const isSaved = savedIds.has(match.id) || match.status === "Disputado";
+    const isSaved = match.status === "Disputado";
     if (filterStatus === "pending" && isSaved) return false;
     if (filterStatus === "played" && !isSaved) return false;
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
-      const matchText =
-        `${match.homeTeam} ${match.awayTeam} ${match.tournamentName || ""} ${match.round || ""}`.toLowerCase();
-      if (!matchText.includes(term)) return false;
-    }
+
     return true;
   });
 
   const handleScoreChange = (
     matchId: number,
     side: "home" | "away",
-    val: number,
+    val: string,
   ) => {
     setScores((prev) => ({
       ...prev,
       [matchId]: {
-        home: prev[matchId]?.home ?? 0,
-        away: prev[matchId]?.away ?? 0,
-        [side]: Math.max(0, val),
+        home: prev[matchId]?.home ?? "",
+        away: prev[matchId]?.away ?? "",
+        [side]: val.replace(/\D/g, "").slice(0, 2),
       },
     }));
   };
 
-  const handleSaveResult = (matchId: number) => {
-    const current = scores[matchId] || { home: 0, away: 0 };
-    saveMatchResult(matchId, current.home, current.away, "Disputado");
-    setSavedIds((prev) => new Set([...prev, matchId]));
-  };
-
-  const handleEditResult = (matchId: number) => {
-    setSavedIds((prev) => {
+  const limpiarEdicion = (matchId: number) => {
+    setEditingIds((prev) => {
       const next = new Set(prev);
       next.delete(matchId);
       return next;
     });
+    setScores((prev) => {
+      const next = { ...prev };
+      delete next[matchId];
+      return next;
+    });
+    setErrores((prev) => ({ ...prev, [matchId]: "" }));
+  };
+
+  const handleSaveResult = async (match: FixtureMatch) => {
+    if (savingId !== null) return;
+    const current = scores[match.id];
+    if (!current || current.home === "" || current.away === "") {
+      setErrores((prev) => ({
+        ...prev,
+        [match.id]: "Completá el marcador de ambos equipos.",
+      }));
+      return;
+    }
+    const home = Number(current.home);
+    const away = Number(current.away);
+    const error = errorMarcador(match.sport, home, away);
+    if (error) {
+      setErrores((prev) => ({ ...prev, [match.id]: error }));
+      return;
+    }
+    if (
+      !window.confirm(
+        `¿Confirmar el resultado oficial? ${match.homeTeam} ${home} - ${away} ${match.awayTeam}`,
+      )
+    ) {
+      return;
+    }
+
+    setSavingId(match.id);
+    try {
+      // Solo se muestra como asentado cuando el servidor confirma el guardado.
+      await saveMatchResult(match.id, home, away, "Disputado");
+      limpiarEdicion(match.id);
+    } catch (err: unknown) {
+      setErrores((prev) => ({
+        ...prev,
+        [match.id]:
+          err instanceof Error ? err.message : "No se pudo guardar el resultado.",
+      }));
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleEditResult = (match: FixtureMatch) => {
+    setScores((prev) => ({
+      ...prev,
+      [match.id]: {
+        home: String(match.homeScore ?? ""),
+        away: String(match.awayScore ?? ""),
+      },
+    }));
+    setEditingIds((prev) => new Set([...prev, match.id]));
   };
 
   return (
@@ -80,11 +163,38 @@ export const AdminResultados: React.FC = () => {
             contra y diferencia de gol en la tabla de posiciones.
           </p>
         </div>
-        <div className="resultados-counter" aria-label="Total de partidos">
-          <span>Total partidos</span>
-          <strong>
-            {playableMatches.length} <small>encuentros</small>
-          </strong>
+
+        <div className="resultados-counter" aria-label="Resumen de partidos">
+          <div className="resultados-counter__top">
+            <div className="resultados-counter__icon">
+              <IconTrophy size={22} />
+            </div>
+
+            <div>
+              <span className="resultados-counter__label">
+                PARTIDOS DEL TORNEO
+              </span>
+
+              <div className="resultados-counter__number">
+                <strong>{playableMatches.length}</strong>
+                <span>
+                  {playableMatches.length === 1 ? "encuentro" : "encuentros"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="resultados-counter__details">
+            <span>
+              <span className="resultados-counter__dot resultados-counter__dot--pending" />
+              {pendingCount} pendientes
+            </span>
+
+            <span>
+              <span className="resultados-counter__dot resultados-counter__dot--played" />
+              {playedCount} disputados
+            </span>
+          </div>
         </div>
       </header>
 
@@ -108,13 +218,7 @@ export const AdminResultados: React.FC = () => {
             className={`resultados-filter ${filterStatus === "pending" ? "resultados-filter--pending" : ""}`}
             aria-pressed={filterStatus === "pending"}
           >
-            Pendientes (
-            {
-              playableMatches.filter(
-                (m) => m.status !== "Disputado" && !savedIds.has(m.id),
-              ).length
-            }
-            )
+            Pendientes ({pendingCount})
           </button>
           <button
             type="button"
@@ -122,25 +226,29 @@ export const AdminResultados: React.FC = () => {
             className={`resultados-filter ${filterStatus === "played" ? "resultados-filter--active" : ""}`}
             aria-pressed={filterStatus === "played"}
           >
-            Disputados (
-            {
-              playableMatches.filter(
-                (m) => m.status === "Disputado" || savedIds.has(m.id),
-              ).length
-            }
-            )
+            Disputados ({playedCount})
           </button>
         </div>
-        <label className="resultados-search">
-          <span className="resultados-sr-only">
-            Buscar partidos por equipo o torneo
-          </span>
-          <input
-            type="text"
-            placeholder="Buscar por equipo o torneo..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+
+        <label className="resultados-tournament-filter">
+          <span>Torneo:</span>
+
+          <select
+            value={selectedTorneoId}
+            onChange={(e) => setSelectedTorneoId(e.target.value)}
+            disabled={tournaments.length === 0}
+            aria-label="Seleccionar torneo"
+          >
+            {tournaments.length === 0 && (
+              <option value="">Sin torneos disponibles</option>
+            )}
+
+            {tournaments.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} ({t.sport})
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 
@@ -153,11 +261,16 @@ export const AdminResultados: React.FC = () => {
           </div>
         ) : (
           filteredMatches.map((match) => {
-            const isSaved =
-              savedIds.has(match.id) || match.status === "Disputado";
+            const isEditing = editingIds.has(match.id);
+            const isSaved = match.status === "Disputado" && !isEditing;
+            const comenzo = partidoComenzado(match);
+            const suspendido = match.status === "Suspendido";
+            const bloqueado =
+              isSaved || !comenzo || suspendido || savingId === match.id;
+            const unidad = unidadMarcador(match.sport);
             const currentScore = scores[match.id] || {
-              home: match.homeScore ?? 0,
-              away: match.awayScore ?? 0,
+              home: String(match.homeScore ?? ""),
+              away: String(match.awayScore ?? ""),
             };
 
             return (
@@ -209,19 +322,19 @@ export const AdminResultados: React.FC = () => {
                       </div>
                     </div>
                     <label className="resultados-score">
-                      <span>Goles</span>
+                      <span>{unidad}</span>
                       <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        disabled={isSaved}
-                        aria-label={`Goles de ${match.homeTeam}`}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="-"
+                        disabled={bloqueado}
+                        aria-label={`${unidad} de ${match.homeTeam}`}
                         value={currentScore.home}
                         onChange={(e) =>
                           handleScoreChange(
                             match.id,
                             "home",
-                            parseInt(e.target.value) || 0,
+                            e.target.value,
                           )
                         }
                       />
@@ -233,26 +346,26 @@ export const AdminResultados: React.FC = () => {
                     <div className="resultados-versus__referee">
                       <IconWhistle size={12} />
                       <span>
-                        {match.refereeName || "Árbitro Oficial AFA/UB"}
+                        {match.refereeName || "Sin designar"}
                       </span>
                     </div>
                   </div>
 
                   <div className="resultados-team resultados-team--away">
                     <label className="resultados-score">
-                      <span>Goles</span>
+                      <span>{unidad}</span>
                       <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        disabled={isSaved}
-                        aria-label={`Goles de ${match.awayTeam}`}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="-"
+                        disabled={bloqueado}
+                        aria-label={`${unidad} de ${match.awayTeam}`}
                         value={currentScore.away}
                         onChange={(e) =>
                           handleScoreChange(
                             match.id,
                             "away",
-                            parseInt(e.target.value) || 0,
+                            e.target.value,
                           )
                         }
                       />
@@ -272,9 +385,15 @@ export const AdminResultados: React.FC = () => {
                 <footer className="resultados-match__footer">
                   <p className="resultados-match__hint">
                     <span aria-hidden="true">ℹ️</span>
-                    {isSaved
-                      ? "Resultado computado en la tabla de clasificación."
-                      : "Ingresá el tanteador y presioná guardar para impactar la tabla."}
+                    {errores[match.id]
+                      ? errores[match.id]
+                      : isSaved
+                        ? "Resultado computado en la tabla de clasificación."
+                        : suspendido
+                          ? "Partido suspendido: reprogramalo para cargar el resultado."
+                          : !comenzo
+                            ? "El resultado se habilita cuando comienza el partido."
+                            : "Ingresá el tanteador y presioná guardar para impactar la tabla."}
                   </p>
                   <div className="resultados-actions">
                     {isSaved ? (
@@ -284,21 +403,36 @@ export const AdminResultados: React.FC = () => {
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleEditResult(match.id)}
+                          onClick={() => handleEditResult(match)}
                           className="resultados-button resultados-button--secondary"
                         >
                           Editar tanteador
                         </button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleSaveResult(match.id)}
-                        className="resultados-button resultados-button--primary"
-                      >
-                        <IconCheck size={16} />
-                        Guardar marcador oficial
-                      </button>
+                      <>
+                        {isEditing && (
+                          <button
+                            type="button"
+                            onClick={() => limpiarEdicion(match.id)}
+                            disabled={savingId === match.id}
+                            className="resultados-button resultados-button--secondary"
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveResult(match)}
+                          disabled={bloqueado}
+                          className="resultados-button resultados-button--primary"
+                        >
+                          <IconCheck size={16} />
+                          {savingId === match.id
+                            ? "Guardando..."
+                            : "Guardar marcador oficial"}
+                        </button>
+                      </>
                     )}
                   </div>
                 </footer>

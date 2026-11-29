@@ -602,3 +602,8 @@
     justify-content: flex-end;
   }
 }
+
+.resultados-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

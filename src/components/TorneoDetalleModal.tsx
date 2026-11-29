@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { Tournament } from '../data/mockData';
 import { IconCalendar, IconCheck } from './Icons';
 import { useComplejo } from '../context/ComplejoContext';
+import { esDeporteDeSets } from '../utils/deportes';
 import './TorneoDetalleModal.css';
 
 interface TorneoDetalleModalProps {
@@ -198,7 +199,7 @@ export const TorneoDetalleModal: React.FC<TorneoDetalleModalProps> = ({
                     </div>
 
                     <span className="torneo-detalle__players">
-                      {team.playersCount || team.players?.length || 5} jug.
+                      {team.confirmedCount ?? 0}/{team.playersCount} confirmados
                     </span>
                   </div>
                 ))}
@@ -219,18 +220,20 @@ export const TorneoDetalleModal: React.FC<TorneoDetalleModalProps> = ({
 
             <p>
               • <strong>Sistema de Puntuación:</strong> Victoria 3 puntos,
-              Empate 1 punto, Derrota 0 puntos.
+              {esDeporteDeSets(torneo.sport)
+                ? ' Derrota 0 puntos. Partidos al mejor de 3 sets, sin empates.'
+                : ' Empate 1 punto, Derrota 0 puntos.'}
             </p>
 
             <p>
               • <strong>Arbitraje:</strong> Cada encuentro contará con
-              terna arbitral oficial designada por el complejo.
+              un árbitro designado por el complejo.
             </p>
 
             <p>
               • <strong>Canchas Oficiales:</strong> Los partidos se disputan
-              en fines de semana en las canchas reglamentarias con césped
-              sintético y blindex.
+              en fines de semana en las canchas del complejo habilitadas para
+              este deporte.
             </p>
 
             <p>

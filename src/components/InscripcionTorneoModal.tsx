@@ -119,7 +119,11 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
   (t) => t.id === selectedTourneyId
   );
   const sport = currentTourney?.sport || 'Fútbol 5';
-  const limits = SQUAD_LIMITS[sport] || { min: 5, max: 12 };
+  // Los límites son los del torneo guardado; los generales solo actúan como respaldo.
+  const limits = {
+    min: currentTourney?.minPlayers ?? SQUAD_LIMITS[sport]?.min ?? 5,
+    max: currentTourney?.maxPlayers ?? SQUAD_LIMITS[sport]?.max ?? 12,
+  };
 
   const allowedPositions = POSICIONES_POR_DEPORTE[sport] || ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'];
 
@@ -378,7 +382,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
         return;
       }
 
-      setSuccessMessage(`¡Equipo "${teamName.trim()}" inscripto con éxito en "${currentTourney?.name || 'el torneo'}"!`);
+      setSuccessMessage(`¡Equipo "${teamName.trim()}" inscripto en "${currentTourney?.name || 'el torneo'}"! Se enviaron las invitaciones a los jugadores.`);
       setTimeout(() => {
         setSuccessMessage(null);
         if (onSubmit) {
@@ -671,7 +675,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
           </div>
 
           <p className="inscripcion-modal__footnote">
-            * Solamente se pueden inscribir jugadores que ya tengan cuenta registrada en la plataforma. El sistema verifica que ningún jugador esté inscripto en más de un equipo del mismo torneo.
+            * Cada jugador recibirá una invitación y deberá aceptarla desde su perfil para integrar el plantel. El pago de la inscripción es simulado. Solamente se pueden inscribir jugadores que ya tengan cuenta registrada en la plataforma. El sistema verifica que ningún jugador esté inscripto en más de un equipo del mismo torneo.
           </p>
 
           {/* Mensajes de error */}
@@ -714,7 +718,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                   <span>Inscribiendo equipo...</span>
                 </>
               ) : (
-                'Confirmar Inscripción'
+                `Pagar e Inscribir $${(currentTourney?.entryFee ?? 0).toLocaleString('es-AR')}`
               )}
             </button>
           </div>

@@ -571,6 +571,7 @@
 
 .admin-torneo__fixture-div-063 {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: flex-end;
 }
@@ -2083,4 +2084,33 @@
   display: flex;
   width: 100%;
   justify-content: space-between;
+}
+
+/* Aviso compacto de programación */
+.admin-torneo__schedule-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid #e98989;
+  border-radius: 5px;
+  background: rgba(120, 35, 35, 0.12);
+  color: #f4b9b9;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Partido disputado: programación bloqueada */
+.admin-torneo__fixture-locked {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #4c6348;
+  border-radius: 8px;
+  background: rgba(60, 80, 55, 0.2);
+  color: #b9c3b4;
+  font-size: 12px;
+  text-align: center;
+}
+
+.admin-torneo__fixture-element-062:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

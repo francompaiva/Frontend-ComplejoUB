@@ -6,7 +6,6 @@ import { type BookingSlotInfo } from "../components/ConfirmacionPagoModal";
 import {
   type SportType,
   type Tournament,
-  SPORT_PRICING,
 } from "../data/mockData";
 import ListaEsperaModal from "../components/ListaEsperaModal";
 import TorneoDetalleModal from "../components/TorneoDetalleModal";
@@ -14,30 +13,14 @@ import { IconCalendar, IconClock } from "../components/Icons";
 import {
   getQuickDatesBuenosAires,
   formatDateSpanish,
+  addDaysToDate,
 } from "../utils/dateUtils";
+import { ALL_HOURS, MAX_DIAS_RESERVA } from "../utils/horarios";
 
 export interface LandingPageProps {
   onOpenInscripcion: (tournamentId?: string) => void;
   onOpenPago: (slotData: BookingSlotInfo) => void;
 }
-
-const ALL_HOURS = [
-  "09:00 hs",
-  "10:00 hs",
-  "11:00 hs",
-  "12:00 hs",
-  "13:00 hs",
-  "14:00 hs",
-  "15:00 hs",
-  "16:00 hs",
-  "17:00 hs",
-  "18:00 hs",
-  "19:00 hs",
-  "20:00 hs",
-  "21:00 hs",
-  "22:00 hs",
-  "23:00 hs",
-];
 
 type AvailabilitySlot = {
   hora: string;
@@ -62,8 +45,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     bookings,
     fixtures,
     joinWaitlist,
+    fetchTorneoData,
     isUserBanned,
     currentUser,
+    userRole,
+    waitlist,
   } = useComplejo();
   const [selectedSport, setSelectedSport] = useState<SportType>("Fútbol 5");
   const [detailModalTorneo, setDetailModalTorneo] = useState<Tournament | null>(
@@ -107,6 +93,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       courts.filter((c) => c.sport === selectedSport && c.status === "activa"),
     [courts, selectedSport],
   );
+
+  // Precios vigentes de cada deporte según las canchas habilitadas.
+  const precioDesde = (sport: SportType) => {
+    const precios = courts
+      .filter((c) => c.sport === sport && c.status === "activa")
+      .map((c) => c.pricePerHour);
+    if (precios.length === 0) return null;
+    const minimo = Math.min(...precios);
+    return { minimo, varia: precios.some((precio) => precio !== minimo) };
+  };
+  const tarifa = precioDesde(selectedSport);
 
   // La disponibilidad pública del backend incluye reservas de TODOS los clientes.
   // Evitamos usar 'getMisReservas()' para determinar si un turno está libre.
@@ -179,7 +176,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   // Filtrado de franjas horarias por turno
   const displayedHours = ALL_HOURS.filter((h) => {
     const hourNum = parseInt(h.split(":")[0], 10);
-    if (shiftFilter === "morning") return hourNum >= 9 && hourNum < 17;
+    if (shiftFilter === "morning") return hourNum < 17;
     if (shiftFilter === "evening") return hourNum >= 17;
     return true;
   });
@@ -239,6 +236,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return { status: "Libre" as const, label: "Disponible" };
   };
 
+  const esReservaPropia = (courtId: string, hour: string) =>
+    bookings.some(
+      (b) =>
+        b.courtId === courtId &&
+        b.date === selectedDate &&
+        b.time === hour &&
+        b.status === "Confirmada",
+    );
+
+  const enEspera = (courtId: string, hour: string) =>
+    waitlist.some(
+      (w) =>
+        w.courtId === courtId && w.date === selectedDate && w.time === hour,
+    );
+
   const handleOpenWaitlist = (courtName: string, hour: string) => {
     setWaitlistModal({
       isOpen: true,
@@ -247,6 +259,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       time: hour,
     });
   };
+
+  // La tabla corresponde al torneo en curso más reciente.
+  const torneoDeLaTabla =
+    tournaments.find((t) => t.status === "En curso" && t.rawStatus === "EN_CURSO") ||
+    tournaments.find((t) => t.status === "En curso") ||
+    tournaments[0] ||
+    null;
+  const torneoDeLaTablaId = torneoDeLaTabla?.id;
+
+  useEffect(() => {
+    if (torneoDeLaTablaId) void fetchTorneoData(torneoDeLaTablaId);
+  }, [torneoDeLaTablaId, fetchTorneoData]);
 
   // Formato legible para la fecha seleccionada
   const formattedSelectedDate = useMemo(
@@ -276,18 +300,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <span className="lp-selected-date">{formattedSelectedDate}</span>
             </div>
             <p className="lp-schedule-caption">
-              Tarifa fija para {selectedSport}:{" "}
-              <strong className="lp-price">
-                $
-                {(SPORT_PRICING[selectedSport] || 18000).toLocaleString(
-                  "es-AR",
-                )}
-              </strong>{" "}
-              (Seña 30%: $
-              {Math.round(
-                (SPORT_PRICING[selectedSport] || 18000) * 0.3,
-              ).toLocaleString("es-AR")}
-              )
+              {tarifa ? (
+                <>
+                  Tarifa fija para {selectedSport}:{" "}
+                  <strong className="lp-price">
+                    {tarifa.varia ? "desde " : ""}$
+                    {tarifa.minimo.toLocaleString("es-AR")}
+                  </strong>{" "}
+                  (Seña 30%: {tarifa.varia ? "desde " : ""}$
+                  {Math.round(tarifa.minimo * 0.3).toLocaleString("es-AR")})
+                </>
+              ) : (
+                <>Sin canchas habilitadas de {selectedSport}</>
+              )}
             </p>
             <div className="lp-sport-list">
               {(
@@ -305,8 +330,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => setSelectedSport(sport)}
                   className={`lp-sport-button${selectedSport === sport ? " is-active" : ""}`}
                 >
-                  {sport} ($
-                  {(SPORT_PRICING[sport] || 18000).toLocaleString("es-AR")}/h)
+                  {sport}
+                  {(() => {
+                    const precio = precioDesde(sport);
+                    return precio
+                      ? ` (${precio.varia ? "desde " : ""}$${precio.minimo.toLocaleString("es-AR")}/h)`
+                      : "";
+                  })()}
                 </button>
               ))}
             </div>
@@ -352,6 +382,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <input
                 type="date"
                 min={todayStr}
+                max={addDaysToDate(todayStr, MAX_DIAS_RESERVA)}
                 value={selectedDate}
                 onChange={(e) => {
                   if (e.target.value) setSelectedDate(e.target.value);
@@ -375,7 +406,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onClick={() => setShiftFilter("morning")}
                 className={`lp-shift-button${shiftFilter === "morning" ? " is-active" : ""}`}
               >
-                Mañana (9-16h)
+                Mañana (8-16h)
               </button>
               <button
                 type="button"
@@ -521,15 +552,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           ) : (
                             <div className="lp-slot-occupied-wrapper">
                               <span className="lp-slot-occupied">
-                                Turno Ocupado
+                                {userRole === "cliente" &&
+                                esReservaPropia(c.id, hour)
+                                  ? "Tu reserva"
+                                  : "Turno Ocupado"}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenWaitlist(c.name, hour)}
-                                className="lp-waitlist-btn"
-                              >
-                                ⏳ Lista de Espera
-                              </button>
+                              {userRole === "cliente" &&
+                                !isUserBanned &&
+                                !esReservaPropia(c.id, hour) && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenWaitlist(c.name, hour)
+                                    }
+                                    disabled={enEspera(c.id, hour)}
+                                    className="lp-waitlist-btn"
+                                  >
+                                    {enEspera(c.id, hour)
+                                      ? "⏳ Ya estás anotado"
+                                      : "⏳ Lista de Espera"}
+                                  </button>
+                                )}
                             </div>
                           )}
                         </td>
@@ -578,7 +621,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="lp-tournament-list">
           {tournaments
-            .filter((t) => t.status !== "Finalizado")
+            .filter(
+              (t) => t.status !== "Finalizado" && t.status !== "Cancelado",
+            )
             .map((t) => (
               <div key={t.id} className="lp-tournament-card">
                 <div>
@@ -638,7 +683,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* Live Standings Table */}
         <div className="lp-standings-section">
           <h3 className="lp-standings-title">
-            Tabla de Posiciones Oficial — Copa Apertura Fútbol 5
+            Tabla de Posiciones Oficial
+            {torneoDeLaTabla ? ` — ${torneoDeLaTabla.name}` : ""}
           </h3>
           <p className="lp-standings-description">
             Actualización inmediata tras la carga de resultados arbitrales.
@@ -697,13 +743,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         date={waitlistModal.date}
         time={waitlistModal.time}
         onClose={() => setWaitlistModal({ ...waitlistModal, isOpen: false })}
-        onConfirm={(name, phone) =>
+        onConfirm={() =>
           joinWaitlist(
             waitlistModal.courtName,
             waitlistModal.date,
             waitlistModal.time,
-            name,
-            phone,
           )
         }
       />

@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useComplejo } from '../context/ComplejoContext';
 import CancelacionConfirmModal from '../components/CancelacionConfirmModal';
 import type { BookingItem } from '../data/mockData';
 import { formatTimeAgo } from '../utils/dateUtils';
-import { authApi } from '../api/endpoints';
+import { authApi, equiposApi } from '../api/endpoints';
+import type { BookingSlotInfo } from '../components/ConfirmacionPagoModal';
+import PlantelCapitan from '../components/PlantelCapitan';
 import './MisReservas.css';
 
 export interface MisReservasProps {
   onNavigate: (screen: string) => void;
+  onOpenPago: (slot: BookingSlotInfo) => void;
 }
 
-type ReservaTab = 'activos' | 'historial' | 'perfil' | 'notificaciones';
+type ReservaTab = 'activos' | 'espera' | 'historial' | 'perfil' | 'notificaciones';
 
 const dinero = (monto: number) => `$${monto.toLocaleString('es-AR')}`;
 
@@ -39,11 +42,12 @@ const nombreCanchaSinDeporte = (nombre: string, deporte: string) => {
 };
 
 
-export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
+export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate, onOpenPago }) => {
   const {
     bookings, cancelBooking, userAbsences, isUserBanned,
     notifications, markAllNotificationsRead, invitations, responderInvitacion,
-    currentUser, setCurrentUser, userParticipations
+    currentUser, setCurrentUser, userParticipations,
+    waitlist, leaveWaitlist, unreadNotifsCount, refreshAllData
   } = useComplejo();
 
   const [activeTab, setActiveTab] = useState<ReservaTab>('activos');
@@ -81,12 +85,13 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
     b =>
       (b.status === 'Confirmada' || b.status === 'Pendiente') &&
       !yaPasoLaReserva(b)
-  );
+  ).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 
   const pastBookings = bookings.filter(
     b =>
       b.status === 'Completada' ||
       b.status === 'Cancelada' ||
+      b.status === 'Inasistencia' ||
       yaPasoLaReserva(b)
   );
 
@@ -165,6 +170,36 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
     }
   };
 
+  const [espera, setEspera] = useState<{ id: string | null; error: string | null }>({ id: null, error: null });
+  const [estadisticas, setEstadisticas] = useState<{
+    partidosJugados: number; partidosGanados: number; goles: number; amarillas: number; rojas: number;
+  } | null>(null);
+
+  // Al entrar se actualizan notificaciones, invitaciones y prioridades de lista de espera.
+  useEffect(() => {
+    void refreshAllData('cliente');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'perfil') return;
+    let activo = true;
+    equiposApi.getMisEstadisticas()
+      .then((data: any) => { if (activo) setEstadisticas(data); })
+      .catch(() => { if (activo) setEstadisticas(null); });
+    return () => { activo = false; };
+  }, [activeTab]);
+
+  const salirDeEspera = async (id: string) => {
+    setEspera({ id, error: null });
+    try {
+      await leaveWaitlist(id);
+      setEspera({ id: null, error: null });
+    } catch (err: any) {
+      setEspera({ id: null, error: err?.message || 'No se pudo cancelar la lista de espera.' });
+    }
+  };
+
   const iniciales = currentUser?.nombre
     ? currentUser.nombre.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
@@ -190,6 +225,10 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
             onClick={() => setActiveTab('activos')} aria-pressed={activeTab === 'activos'}>
             Próximos Turnos ({activeBookings.length})
           </button>
+          <button type="button" className={`mr-tab${activeTab === 'espera' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('espera')} aria-pressed={activeTab === 'espera'}>
+            Lista de Espera ({waitlist.length})
+          </button>
           <button type="button" className={`mr-tab${activeTab === 'historial' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('historial')} aria-pressed={activeTab === 'historial'}>
             Historial ({pastBookings.length})
@@ -200,7 +239,7 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
           </button>
           <button type="button" className={`mr-tab${activeTab === 'notificaciones' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('notificaciones')} aria-pressed={activeTab === 'notificaciones'}>
-            Notificaciones
+            Notificaciones{unreadNotifsCount > 0 ? ` (${unreadNotifsCount})` : ''}
           </button>
         </nav>
       </header>
@@ -211,7 +250,7 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
             <span className="mr-alert-icon" aria-hidden="true">🚫</span>
             <div className="mr-alert-content">
               <h2>Cuenta suspendida para nuevas reservas</h2>
-              <p>Has acumulado <strong>3 inasistencias consecutivas</strong>. De acuerdo a la normativa del complejo, tu cuenta está bloqueada durante dos semanas.</p>
+              <p>Has acumulado <strong>3 inasistencias consecutivas</strong>. De acuerdo a la normativa del complejo, tu cuenta está bloqueada {currentUser?.suspension_hasta ? `hasta el ${new Date(currentUser.suspension_hasta).toLocaleDateString('es-AR')}` : 'durante dos semanas'}.</p>
             </div>
             <span className="mr-alert-label">Sanción vigente</span>
           </div>
@@ -320,6 +359,53 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
           </section>
         )}
 
+        {activeTab === 'espera' && (
+          <section className="mr-reservations" aria-label="Lista de espera">
+            {espera.error && <p className="mr-message mr-message--error" role="alert">{espera.error}</p>}
+            {waitlist.length === 0 ? (
+              <div className="mr-empty">
+                <h2>No estás en ninguna lista de espera</h2>
+                <p>Cuando un turno esté ocupado podés anotarte y te avisamos si se libera.</p>
+                <button type="button" className="mr-primary-btn" onClick={() => onNavigate('landing')}>
+                  Ver canchas disponibles
+                </button>
+              </div>
+            ) : waitlist.map(w => (
+              <article className="mr-booking-card" key={w.id}>
+                <div className="mr-booking-top">
+                  <div className="mr-booking-info">
+                    <div className="mr-booking-tags">
+                      <span className="mr-sport">{w.sport}</span>
+                      <span className={`mr-status ${w.hasPriority ? 'mr-status--confirmed' : 'mr-status--pending'}`}>
+                        {w.hasPriority ? 'Turno liberado' : `Puesto ${w.position}`}
+                      </span>
+                    </div>
+                    <h2 className="mr-booking-title">{nombreCanchaSinDeporte(w.courtName, w.sport)}</h2>
+                    <div className="mr-booking-meta">
+                      <span>📅 {fechaReservaLegible(w.date)}</span>
+                      <span>⏰ {w.time} · 1 hora</span>
+                    </div>
+                  </div>
+                  <div className="mr-invitation-actions">
+                    {w.hasPriority && (
+                      <button type="button" className="mr-primary-btn" onClick={() => onOpenPago({
+                        court: w.courtName, courtId: w.courtId, sport: w.sport,
+                        date: w.date, time: w.time, price: w.pricePerHour
+                      })}>
+                        Reservar ahora
+                      </button>
+                    )}
+                    <button type="button" className="mr-secondary-btn" disabled={espera.id === w.id}
+                      onClick={() => void salirDeEspera(w.id)}>
+                      {espera.id === w.id ? 'Saliendo...' : 'Salir de la lista'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+
         {activeTab === 'historial' && (
           <section className="mr-panel" aria-label="Historial de turnos">
             <div className="mr-panel-header">
@@ -335,14 +421,14 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
                     <div>
                       <div className="mr-history-meta">
                         <strong>{b.sport}</strong>
-                        <span>• {b.date} • {b.time}</span>
+                        <span>• {fechaReservaLegible(b.date)} • {b.time}</span>
                       </div>
                       <h3>{b.courtName}</h3>
                       <p>Tarifa: {dinero(b.totalPrice)} (Seña: {dinero(b.depositPaid)})</p>
                     </div>
                     <span
                       className={`mr-status ${
-                        b.status === 'Cancelada'
+                        b.status === 'Cancelada' || b.status === 'Inasistencia'
                           ? 'mr-status--cancelled'
                           : yaPasoLaReserva(b) && b.status !== 'Completada'
                             ? 'mr-status--past'
@@ -350,7 +436,9 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
                       }`}
                     >
                       {b.status === 'Cancelada'
-                        ? 'Cancelada'
+                        ? (b.aplicaDevolucion ? 'Cancelada · seña devuelta' : 'Cancelada · sin devolución')
+                        : b.status === 'Inasistencia'
+                          ? 'Inasistencia'
                         : yaPasoLaReserva(b) && b.status !== 'Completada'
                           ? 'Turno finalizado'
                           : b.status}
@@ -414,6 +502,19 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
               )}
               {dniSuccess && <p className="mr-message mr-message--success" role="status">{dniSuccess}</p>}
 
+              {estadisticas && (
+                <div className="mr-team-history">
+                  <h3>Mis estadísticas</h3>
+                  <div className="ub-stats">
+                    <div><strong>{estadisticas.partidosJugados}</strong><span>Partidos de mis equipos</span></div>
+                    <div><strong>{estadisticas.partidosGanados}</strong><span>Ganados</span></div>
+                    <div><strong>{estadisticas.goles}</strong><span>Goles</span></div>
+                    <div><strong>{estadisticas.amarillas}</strong><span>Amarillas</span></div>
+                    <div><strong>{estadisticas.rojas}</strong><span>Rojas</span></div>
+                  </div>
+                </div>
+              )}
+
               <div className="mr-team-history">
                 <h3>Historial de equipos y torneos</h3>
                 {userParticipations.length === 0 ? (
@@ -429,6 +530,7 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
                       </span>
                     </div>
                     <p>Torneo: {part.tournamentName} • Rol: {part.role}</p>
+                    {part.isCaptain && <PlantelCapitan equipo={part} />}
                   </div>
                 ))}
               </div>
@@ -513,7 +615,7 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate }) => {
         bookingName={bookingToCancel ? `${bookingToCancel.courtName} (${bookingToCancel.date} • ${bookingToCancel.time})` : ''}
         isRefundable={bookingToCancel?.aplicaDevolucion ?? false}
         hoursUntilMatch={bookingToCancel?.hoursUntilMatch}
-        depositAmount={bookingToCancel?.depositPaid ?? 5400}
+        depositAmount={bookingToCancel?.depositPaid ?? 0}
         onClose={() => {
           if (isCancelling) return;
           setCancelError(null);

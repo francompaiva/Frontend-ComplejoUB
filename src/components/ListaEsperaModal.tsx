@@ -8,7 +8,7 @@ export interface ListaEsperaModalProps {
   date: string;
   time: string;
   onClose: () => void;
-  onConfirm: (name: string, phone: string) => Promise<number>;
+  onConfirm: () => Promise<number>;
 }
 
 export const ListaEsperaModal: React.FC<ListaEsperaModalProps> = ({
@@ -19,8 +19,7 @@ export const ListaEsperaModal: React.FC<ListaEsperaModalProps> = ({
   onClose,
   onConfirm
 }) => {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [posicion, setPosicion] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -28,8 +27,6 @@ export const ListaEsperaModal: React.FC<ListaEsperaModalProps> = ({
   // Reinicia el formulario incluso si el cierre proviene del componente padre.
   useEffect(() => {
     if (!isOpen) {
-      setName('');
-      setPhone('');
       setSubmitted(false);
       setIsSubmitting(false);
       setSubmitError(null); 
@@ -48,7 +45,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   setSubmitError(null);
 
   try {
-    await onConfirm(name, phone);
+    setPosicion(await onConfirm());
     setSubmitted(true);
   } catch (err: unknown) {
     setSubmitError(
@@ -65,8 +62,6 @@ const handleSubmit = async (e: React.FormEvent) => {
 const handleDone = () => {
   if (isSubmitting) return;
 
-  setName('');
-  setPhone('');
   setSubmitted(false);
   setSubmitError(null);
   onClose();
@@ -110,39 +105,8 @@ const handleDone = () => {
             </div>
 
             <p className="espera-modal__description">
-              Si el usuario actual cancela su turno con más de 24 hs de anticipación, se te notificará de inmediato para que puedas abonar la seña y confirmar la reserva.
+              Si el turno se cancela y sos el primero de la lista, recibirás una notificación y tendrás 30 minutos de prioridad para abonar la seña y confirmar la reserva.
             </p>
-
-            {/* Inputs */}
-            <div className="espera-modal__fields">
-              <div>
-                <label className="espera-modal__label">
-                  Nombre Completo
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Juan Pérez"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="espera-modal__input"
-                />
-              </div>
-
-              <div>
-                <label className="espera-modal__label">
-                  Teléfono / WhatsApp para aviso urgente
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: 11-4567-8901"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="espera-modal__input"
-                />
-              </div>
-            </div>
 
             {submitError && (
               <p className="espera-modal__error" role="alert">
@@ -175,11 +139,10 @@ const handleDone = () => {
             </div>
             <h3 className="espera-modal__success-title">¡Anotado en Lista de Espera!</h3>
             <p className="espera-modal__success-text">
-              Tu solicitud fue registrada correctamente en la lista de espera.
+              Estás en el puesto {posicion} de la lista de espera.
             </p>
             <p className="espera-modal__success-note">
-              Recibirás una notificación en el sistema si se libera el turno
-              y llega tu oportunidad de reservarlo.
+              Podés consultarla o cancelarla desde Mis Reservas.
             </p>
             <button
               type="button"

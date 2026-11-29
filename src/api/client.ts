@@ -1,4 +1,9 @@
-const DEFAULT_URL = import.meta.env.DEV ? '/api/v1' : 'http://127.0.0.1:4000/api/v1';
+// En desarrollo se usa el proxy de Vite; publicado en Vercel, el backend de Render.
+const DEFAULT_URL = import.meta.env.DEV ? '/api/v1' : 'https://backend-complejoub.onrender.com/api/v1';
+
+/** Evento global que avisa que el servidor rechazó la sesión guardada. */
+export const EVENTO_SESION_EXPIRADA = 'complejo:sesion-expirada';
+const ESPERA_REINTENTO_MS = 1500;
 const API_BASE_URL = import.meta.env.VITE_API_URL || DEFAULT_URL;
 
 export interface ApiResponse<T = any> {
@@ -31,7 +36,9 @@ class ApiClient {
     return this.token;
   }
 
-  async request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  async request<T = any>(endpoint: string, options: RequestInit = {}, esReintento = false): Promise<T> {
+    const esConsulta = !options.method || options.method === 'GET';
+    const tokenEnviado = this.token;
     const url = `${API_BASE_URL}${endpoint}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -67,8 +74,8 @@ class ApiClient {
           throw networkErr;
         }
 
-        // Fallback: Si falló la ruta relativa del proxy (/api/v1), intentar directo contra http://127.0.0.1:4000
-        if (API_BASE_URL.startsWith('/')) {
+        // Fallback de desarrollo, solo para consultas: repetir una escritura podría duplicarla.
+        if (import.meta.env.DEV && esConsulta && API_BASE_URL.startsWith('/')) {
           const directUrl = `http://127.0.0.1:4000${url}`;
           response = await fetch(directUrl, {
             ...options,
@@ -96,8 +103,14 @@ class ApiClient {
       }
 
       if (!response.ok || !json.success) {
-        if (response.status === 401) {
+        // La base pudo estar suspendida: las consultas se reintentan una vez.
+        if (response.status === 503 && esConsulta && !esReintento) {
+          await new Promise((resolve) => setTimeout(resolve, ESPERA_REINTENTO_MS));
+          return this.request<T>(endpoint, options, true);
+        }
+        if (response.status === 401 && tokenEnviado && tokenEnviado === this.token) {
           this.setToken(null);
+          window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
         }
         const errorMsg = json.error?.message || `Error en la solicitud HTTP (${response.status})`;
         const errorObj: any = new Error(errorMsg);

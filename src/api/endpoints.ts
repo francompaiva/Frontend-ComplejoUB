@@ -60,6 +60,10 @@ export const torneosApi = {
   generarFixture: (id: number, fechaInicio?: string) =>
     apiClient.post(`/torneos/${id}/generar-fixture`, { fechaInicio }),
   delete: (id: number) => apiClient.delete(`/torneos/${id}`),
+  update: (id: number, data: any) => apiClient.put(`/torneos/${id}`, data),
+  cancelar: (id: number, motivo?: string) =>
+    apiClient.put(`/torneos/${id}/cancelar`, { motivo }),
+  getEstadisticas: (id: number) => apiClient.get(`/torneos/${id}/estadisticas`),
 };
 
 export const equiposApi = {
@@ -73,9 +77,13 @@ export const equiposApi = {
   }) => apiClient.post("/equipos", data),
   invitar: (
     equipoId: number,
-    data: { emailUsuario: string; dorsal?: number },
+    data: { emailUsuario?: string; dni?: string; dorsal?: number },
   ) => apiClient.post(`/equipos/${equipoId}/invitar`, data),
   getMisInvitaciones: () => apiClient.get("/equipos/mis-invitaciones"),
+  penalizar: (id: number, puntos: number, motivo: string) =>
+    apiClient.put(`/equipos/${id}/penalizacion`, { puntos, motivo }),
+  retirar: (id: number) => apiClient.delete(`/equipos/${id}`),
+  getMisEstadisticas: () => apiClient.get("/equipos/mis-estadisticas"),
   getMisEquipos: () => apiClient.get("/equipos/mis-equipos"),
   buscarJugadorPorDni: (dni: string) =>
     apiClient.get(`/equipos/buscar-jugador/${encodeURIComponent(dni)}`),
@@ -97,6 +105,12 @@ export interface TarjetaResultadoDTO {
   motivo?: string;
 }
 
+export interface GoleadorResultadoDTO {
+  jugadorId: number;
+  equipoId: number;
+  cantidad: number;
+}
+
 export const partidosApi = {
   getAll: (torneoId?: number, arbitroId?: number, fecha?: string) => {
     const params = new URLSearchParams();
@@ -114,6 +128,7 @@ export const partidosApi = {
       golesVisitante: number;
       observaciones?: string;
       tarjetas?: TarjetaResultadoDTO[];
+      goleadores?: GoleadorResultadoDTO[];
     },
   ) => apiClient.put(`/partidos/${id}/resultado`, data),
   asignarArbitro: (id: number, arbitroId: number) =>
@@ -139,9 +154,19 @@ export const notificacionesApi = {
   marcarTodas: () => apiClient.put("/notificaciones/marcar-todas"),
 };
 
+export const sancionesApi = {
+  getAll: () => apiClient.get("/sanciones"),
+  create: (data: {
+    usuarioId: number;
+    partidoId?: number;
+    tipoSancion: string;
+    descripcion: string;
+  }) => apiClient.post("/sanciones", data),
+};
+
 export const reportesApi = {
   getDashboard: () => apiClient.get("/reportes/dashboard"),
-  getAuditoria: (limite = 50) =>
+  getAuditoria: (limite = 200) =>
     apiClient.get(`/reportes/auditoria?limite=${limite}`),
 };
 

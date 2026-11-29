@@ -1,5 +1,6 @@
 import React from "react";
 import { useComplejo } from "../context/ComplejoContext";
+import { useReporte } from "../utils/useReporte";
 import "./AdminOverview.css";
 
 export interface AdminOverviewProps {
@@ -13,16 +14,12 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
 }) => {
   const { courts, tournaments, bookings, auditLogs, fixtures } = useComplejo();
 
+  const { reporte, error } = useReporte(bookings);
+
   const activeCourts = courts.filter((c) => c.status === "activa").length;
   const maintenanceCourts = courts.filter(
     (c) => c.status === "mantenimiento",
   ).length;
-  const activeTournaments = tournaments.filter(
-    (t) => t.status === "En curso",
-  ).length;
-
-  // Conservamos los cálculos actuales. Sus valores se revisarán
-  // en la etapa de verificación funcional del dashboard.
   const kpis = [
     {
       title: "Canchas operativas",
@@ -32,20 +29,22 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
     },
     {
       title: "Torneos activos",
-      value: String(tournaments.length),
-      sub: `${activeTournaments} en curso hoy`,
+      value: String(reporte?.torneosActivos ?? "—"),
+      sub: `${reporte?.torneosEnCurso ?? "—"} en curso · ${tournaments.length} en total`,
       variant: "tournaments",
     },
     {
       title: "Reservas del día",
-      value: String(bookings.length + 18),
-      sub: "88% ocupación estimada",
+      value: String(reporte?.reservasHoy ?? "—"),
+      sub: reporte
+        ? `${reporte.tasaOcupacionHoy.replace(".", ",")} de ocupación hoy`
+        : (error ?? "Cargando..."),
       variant: "bookings",
     },
     {
       title: "Acciones auditadas",
       value: String(auditLogs.length),
-      sub: "Trazabilidad de eventos",
+      sub: "Últimos eventos registrados",
       variant: "audit",
     },
   ];
@@ -160,7 +159,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               auditLogs.slice(0, 4).map((log) => (
                 <article key={log.id} className="overview-audit-item">
                   <div className="overview-audit-item__header">
-                    <strong>{log.action}</strong>
+                    <strong>{log.action.replace(/_/g, " ")}</strong>
                     <span>{log.timestamp}</span>
                   </div>
                   <p>{log.detail}</p>

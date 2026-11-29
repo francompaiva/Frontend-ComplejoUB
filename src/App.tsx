@@ -4,6 +4,7 @@ import {
   useComplejo,
   type UserRole,
   type CurrentUser,
+  type SportType,
 } from "./context/ComplejoContext";
 import { apiClient } from "./api/client";
 import LoginScreen from "./screens/LoginScreen";
@@ -162,7 +163,7 @@ const AppContent: React.FC = () => {
     setUserRole,
     currentUser,
     sessionReady,
-    setCurrentUser,
+    limpiarSesion,
     bookCourt,
     unreadNotifsCount,
     isUserBanned,
@@ -326,13 +327,9 @@ const AppContent: React.FC = () => {
 
   // Cierre de sesión y retorno a pantalla de login con purga atómica de tokens
   const handleLogout = () => {
-    apiClient.setToken(null);
-    setCurrentUser(null);
-    localStorage.removeItem("complejo_user");
-    localStorage.removeItem("complejo_ub_token");
-    localStorage.removeItem("complejo_userParticipations");
-    localStorage.removeItem("complejo_invitations");
-    sessionStorage.removeItem("complejo_active_screen");
+    limpiarSesion();
+    setIsPagoOpen(false);
+    setIsInscripcionOpen(false);
     setCurrentScreen("login");
   };
 
@@ -363,9 +360,9 @@ const AppContent: React.FC = () => {
   const handleConfirmPago = async () => {
     if (selectedSlot) {
       await bookCourt(
-        selectedSlot.courtId || "1",
+        selectedSlot.courtId || "",
         selectedSlot.court,
-        (selectedSlot.sport as any) || "Fútbol 5",
+        selectedSlot.sport as SportType,
         selectedSlot.date,
         selectedSlot.time,
       );
@@ -610,6 +607,7 @@ const AppContent: React.FC = () => {
           {currentScreen === "mis-reservas" && (
             <MisReservas
               onNavigate={(screen) => setCurrentScreen(screen as ScreenId)}
+              onOpenPago={handleOpenPago}
             />
           )}
 

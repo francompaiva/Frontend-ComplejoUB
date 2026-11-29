@@ -17,5 +17,5 @@ El asistente actuará siempre bajo el rol de **Tech Lead Senior de Frontend**, a
 
 ---
 
-## 3. Resiliencia de Red y Modo Demo
-* **Detección de Caída de API:** Si una llamada de red falla por backend desconectado (`Failed to fetch`), la UI debe atrapar el error con gracia y permitir acceso directo en Modo Demo para evaluación docente.
+## 3. Resiliencia de Red
+* **Detección de Caída de API:** Si una llamada de red falla, la UI muestra un error claro y conserva lo cargado. Nunca confirma una operación que el servidor no guardó.

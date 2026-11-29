@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import {
   type Court,
@@ -18,7 +19,6 @@ import {
   type SportType,
   type TeamInvitation,
   type UserTeamParticipation,
-  SPORT_PRICING,
   SQUAD_LIMITS,
 } from "../data/mockData";
 import {
@@ -34,8 +34,10 @@ import {
   adminApi,
 } from "../api/endpoints";
 import type { TarjetaResultadoDTO } from "../api/endpoints";
-import { apiClient } from "../api/client";
+import type { GoleadorResultadoDTO } from "../api/endpoints";
+import { apiClient, EVENTO_SESION_EXPIRADA } from "../api/client";
 import { formatTimeAgo, normalizeBookingDate } from "../utils/dateUtils";
+import { errorMarcador } from "../utils/deportes";
 
 export type {
   Court,
@@ -77,13 +79,6 @@ export interface CurrentUser {
   suspension_hasta?: string | null;
 }
 
-export const DEMO_EMAILS: Record<UserRole, string> = {
-  cliente: "lucas@gmail.com",
-  admin: "operador@complejoub.com",
-  arbitro: "arbitro@complejoub.com",
-  superadmin: "admin@complejoub.com",
-};
-
 export interface ComplejoContextType {
   userRole: UserRole;
   setUserRole: (role: UserRole, userToSet?: CurrentUser | null) => void;
@@ -108,6 +103,7 @@ export interface ComplejoContextType {
   userParticipations: UserTeamParticipation[];
 
   // Acciones y sincronización con API
+  limpiarSesion: () => void;
   fetchTorneoData: (torneoId: string | number) => Promise<void>;
   refreshAllData: (currentRole?: UserRole) => Promise<void>;
   bookCourt: (
@@ -124,15 +120,34 @@ export interface ComplejoContextType {
     courtName: string,
     date: string,
     time: string,
-    userName: string,
-    userPhone: string,
   ) => Promise<number>;
+  leaveWaitlist: (id: string) => Promise<void>;
   addCourt: (court: Omit<Court, "id" | "nextSlot">) => Promise<void>;
+  updateCourt: (
+    courtId: string,
+    court: Omit<Court, "id" | "nextSlot" | "status">,
+  ) => Promise<void>;
+  deleteCourt: (courtId: string) => Promise<void>;
   toggleCourtStatus: (courtId: string) => Promise<void>;
   createTournament: (
     tourney: Omit<Tournament, "id" | "registeredTeams">,
   ) => Promise<void>;
+  updateTournament: (
+    tournamentId: string,
+    tourney: Omit<Tournament, "id" | "registeredTeams">,
+  ) => Promise<void>;
+  cancelTournament: (tournamentId: string, motivo: string) => Promise<void>;
   deleteTournament: (tournamentId: string) => Promise<void>;
+  removeTeam: (teamId: string) => Promise<void>;
+  penalizeTeam: (
+    teamId: number,
+    puntos: number,
+    motivo: string,
+  ) => Promise<void>;
+  changeMatchStatus: (
+    matchId: number,
+    estado: "PROGRAMADO" | "SUSPENDIDO",
+  ) => Promise<void>;
   registerTeam: (
     tournamentId: string,
     teamName: string,
@@ -150,8 +165,9 @@ export interface ComplejoContextType {
     yellowCards?: TarjetaConJugador[],
     redCards?: TarjetaRojaConJugador[],
     observations?: string,
+    goleadores?: GoleadorResultadoDTO[],
   ) => Promise<void>;
-  assignReferee: (matchId: number, refereeName: string) => Promise<void>;
+  assignReferee: (matchId: number, refereeId: string) => Promise<void>;
   assignMatchSchedule: (
     matchId: number,
     courtId: string,
@@ -159,15 +175,10 @@ export interface ComplejoContextType {
     date: string,
     time: string,
   ) => Promise<{ success: boolean; error?: string }>;
-  markAbsence: (
-    clientName: string,
-    courtName: string,
-    bookingId?: string,
-  ) => Promise<void>;
+  markAbsence: (bookingId: string) => Promise<{ suspended: boolean }>;
   confirmarAsistencia: (bookingId: string) => Promise<void>;
   markNotificationRead: (notifId: string) => void;
   markAllNotificationsRead: () => void;
-  resetDemoData: () => void;
 }
 
 const ComplejoContext = createContext<ComplejoContextType | undefined>(
@@ -227,7 +238,7 @@ function mapTorneoFromApi(t: any): Tournament {
     INSCRIPCION_ABIERTA: "Inscripciones abiertas",
     EN_CURSO: "En curso",
     FINALIZADO: "Finalizado",
-    CANCELADO: "Finalizado",
+    CANCELADO: "Cancelado",
   };
 
   // Determinar el estado visible según las fechas del torneo.
@@ -244,14 +255,17 @@ function mapTorneoFromApi(t: any): Tournament {
 
   const estadoOriginal = estadoMap[t.estado] || "Inscripciones abiertas";
 
+  // Un torneo con inscripciones abiertas deja de admitirlas el día de su inicio.
   const estadoVisible: Tournament["status"] =
-    estadoOriginal === "Finalizado" || (fechaFin && hoy > fechaFin)
-      ? "Finalizado"
-      : fechaInicio && hoy >= fechaInicio
-        ? "En curso"
-        : estadoOriginal;
+    estadoOriginal !== "Inscripciones abiertas"
+      ? estadoOriginal
+      : fechaFin && hoy > fechaFin
+        ? "Finalizado"
+        : fechaInicio && hoy >= fechaInicio
+          ? "En curso"
+          : estadoOriginal;
 
-  let formattedDates = "Octubre - Noviembre 2026";
+  let formattedDates = "Fechas a confirmar";
   if (t.fecha_inicio && t.fecha_fin) {
     try {
       const d1 = new Date(t.fecha_inicio).toLocaleDateString("es-AR", {
@@ -276,11 +290,16 @@ function mapTorneoFromApi(t: any): Tournament {
     name: t.nombre,
     sport: mapSportFromApi(t.deporte),
     status: estadoVisible,
-    entryFee: Number(t.costo_inscripcion) || 15000,
-    matchFee: Number(t.valor_partido) || 4000,
+    rawStatus: t.estado,
+    minPlayers: Number(t.min_jugadores_equipo) || undefined,
+    maxPlayers: Number(t.max_jugadores_equipo) || undefined,
+    entryFee: Number(t.costo_inscripcion) || 0,
+    matchFee: Number(t.valor_partido) || 0,
     maxTeams: Number(t.max_equipos) || 8,
     registeredTeams: [],
     dates: formattedDates,
+    startDate: fechaInicio || undefined,
+    endDate: fechaFin || undefined,
     prize: obtenerPremioTorneo(t),
     format: "Liga (Todos contra todos)",
   };
@@ -293,9 +312,11 @@ function mapCanchaFromApi(c: any): Court {
     sport: mapSportFromApi(c.deporte),
     surface: c.superficie || "Sintético",
     hasLighting: Boolean(c.iluminacion),
-    pricePerHour: Number(c.precio_hora) || 15000,
+    pricePerHour: Number(c.precio_hora) || 0,
     status: c.activa ? "activa" : "mantenimiento",
-    nextSlot: "19:00 hs",
+    nextSlot: c.activa
+      ? "Habilitada para reservas"
+      : "Bloqueada por mantenimiento",
   };
 }
 
@@ -325,6 +346,14 @@ export function mapPartidoFromApi(p: any, torneoNombre = ""): FixtureMatch {
     date: formattedDate,
     time: formattedTime,
     court: p.cancha_nombre || (isFree ? "Fecha Libre" : "Cancha Oficial"),
+    homeTeamId: p.fk_equipo_local_id
+      ? Number(p.fk_equipo_local_id)
+      : undefined,
+    awayTeamId: p.fk_equipo_visitante_id
+      ? Number(p.fk_equipo_visitante_id)
+      : undefined,
+    sport: p.torneo_deporte ? mapSportFromApi(p.torneo_deporte) : undefined,
+    refereeId: p.fk_arbitro_id ? Number(p.fk_arbitro_id) : undefined,
     courtId: p.fk_cancha_id ? String(p.fk_cancha_id) : undefined,
     refereeName: p.arbitro_nombre || "Sin designar",
     status: statusMap[p.estado] || "Programado",
@@ -343,6 +372,8 @@ export function mapPartidoFromApi(p: any, torneoNombre = ""): FixtureMatch {
 function mapStandingFromApi(row: any, index: number): StandingRow {
   return {
     pos: index + 1,
+    id: Number(row.id),
+    penalty: Number(row.puntos_penalizacion) || 0,
     team: row.nombre,
     pj: Number(row.partidos_jugados) || 0,
     pg: Number(row.partidos_ganados) || 0,
@@ -359,10 +390,10 @@ function mapReservaFromApi(r: any): BookingItem {
     CONFIRMADA: "Confirmada",
     CANCELADA: "Cancelada",
     FINALIZADA: "Completada",
-    INASISTENCIA: "Cancelada",
+    INASISTENCIA: "Inasistencia",
   };
-  const total = Number(r.monto_total) || 18000;
-  const sena = Number(r.monto_sena) || Math.round(total * 0.3);
+  const total = Number(r.monto_total) || 0;
+  const sena = Number(r.monto_sena) || 0;
   return {
     id: String(r.id),
     courtId: String(r.fk_cancha_id),
@@ -389,22 +420,19 @@ function mapReservaFromApi(r: any): BookingItem {
   };
 }
 
-const DEFAULT_REFEREES: Referee[] = [
-  {
-    id: "2",
-    name: "Sebastian Norjean (Árbitro)",
-    badgeNumber: "ARB-F5-091",
-    sport: "Fútbol 5",
-    activeMatches: 3,
-  },
-  {
-    id: "3",
-    name: "Marcos Perez del Cerro",
-    badgeNumber: "ARB-PAD-042",
-    sport: "Pádel",
-    activeMatches: 2,
-  },
-];
+function mapEsperaFromApi(l: any): WaitlistEntry {
+  return {
+    id: String(l.id),
+    courtId: String(l.fk_cancha_id),
+    courtName: l.cancha_nombre,
+    sport: mapSportFromApi(l.deporte),
+    pricePerHour: Number(l.precio_hora) || 0,
+    date: String(l.fecha).slice(0, 10),
+    time: String(l.hora).slice(0, 5) + " hs",
+    position: Number(l.posicion) || 1,
+    hasPriority: Boolean(Number(l.prioridad_vigente)),
+  };
+}
 
 export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -429,60 +457,18 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
   const [tournamentsError, setTournamentsError] = useState<string | null>(null);
   const [fixtures, setFixtures] = useState<FixtureMatch[]>([]);
   const [standings, setStandings] = useState<StandingRow[]>([]);
-  const [referees, setReferees] = useState<Referee[]>(DEFAULT_REFEREES);
+  const [referees, setReferees] = useState<Referee[]>([]);
   const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [userAbsences, setUserAbsences] = useState<number>(0);
   const [invitations, setInvitations] = useState<TeamInvitation[]>([]);
   const [userParticipations, setUserParticipations] = useState<
     UserTeamParticipation[]
   >([]);
 
-  // Helper para autenticar automáticamente según el rol activo SOLO si no hay usuario en sesión
-  const authenticateRole = useCallback(async (role: UserRole) => {
-    const storedUserRaw = localStorage.getItem("complejo_user");
-    const token = apiClient.getToken();
-    if (storedUserRaw && token) {
-      try {
-        const parsed = JSON.parse(storedUserRaw);
-        const parsedRole = (parsed.rol || "").toLowerCase();
-        const roleMatches =
-          (role === "cliente" && parsedRole === "cliente") ||
-          (role === "arbitro" && parsedRole === "arbitro") ||
-          (role === "admin" &&
-            (parsedRole === "administrador" || parsedRole === "admin")) ||
-          (role === "superadmin" &&
-            (parsedRole === "superadministrador" ||
-              parsedRole === "superadmin"));
-
-        if (roleMatches) {
-          setCurrentUser(parsed);
-          return;
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    const demoPassword = import.meta.env.VITE_DEMO_PASSWORD || "";
-    if (demoPassword) {
-      try {
-        const email = DEMO_EMAILS[role];
-        const res: any = await authApi.login(email, demoPassword);
-        if (res && res.token && res.user) {
-          apiClient.setToken(res.token);
-          localStorage.setItem("complejo_user", JSON.stringify(res.user));
-          setCurrentUser(res.user);
-        }
-      } catch (err: any) {
-        console.warn("[markAbsence] API error:", err?.message);
-        throw new Error(
-          err?.message || "No se pudo registrar la inasistencia en MySQL.",
-        );
-      }
-    }
-  }, []);
+  // Torneo cuyo fixture se muestra: una recarga general no debe cambiarlo.
+  const torneoActivoRef = useRef<number | null>(null);
+  const consultaTorneoRef = useRef(0);
 
   // Carga de fixture y tabla de posiciones para un torneo desde la BD
   const fetchTorneoData = useCallback(async (torneoId: string | number) => {
@@ -491,6 +477,8 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         ? torneoId
         : parseInt(String(torneoId).replace(/\D/g, ""), 10);
     if (isNaN(numId) || numId <= 0) return;
+    torneoActivoRef.current = numId;
+    const consulta = ++consultaTorneoRef.current;
 
     try {
       const [fixData, standData] = await Promise.all([
@@ -498,6 +486,8 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         torneosApi.getTablaPosiciones(numId),
       ]);
 
+      // Descartar respuestas viejas si se cambió de torneo mientras cargaba.
+      if (consulta !== consultaTorneoRef.current) return;
       if (Array.isArray(fixData)) {
         setFixtures(fixData.map((p: any) => mapPartidoFromApi(p)));
       }
@@ -520,6 +510,15 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const isRoleAdmin =
           currentRole === "admin" || currentRole === "superadmin";
+        const conSesion = Boolean(apiClient.getToken());
+        // Ante un error se conserva lo que ya está en pantalla (null = sin cambios).
+        const privado = (consulta: () => Promise<any>): Promise<any> =>
+          conSesion
+            ? consulta().catch((error: unknown) => {
+                console.warn("[ComplejoContext] Consulta fallida:", error);
+                return null;
+              })
+            : Promise.resolve([]);
         const [
           canchas,
           torneos,
@@ -529,6 +528,9 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
           rawInvs,
           rawEquipos,
           rawAdmins,
+          rawEquiposTorneos,
+          rawEsperas,
+          perfil,
         ] = await Promise.all([
           (isRoleAdmin ? canchasApi.getAllAdmin() : canchasApi.getAll()).catch(
             (error: unknown) => {
@@ -546,22 +548,40 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
             );
             return null;
           }),
-          (isRoleAdmin
-            ? reservasApi.getAll()
-            : reservasApi.getMisReservas()
-          ).catch(() => []),
-          notificacionesApi.getMisNotificaciones().catch(() => []),
-          (isRoleAdmin
-            ? reportesApi.getAuditoria()
-            : Promise.resolve([])
-          ).catch(() => []),
-          equiposApi.getMisInvitaciones().catch(() => []),
-          equiposApi.getMisEquipos().catch(() => []),
-          (isRoleAdmin
-            ? adminApi.getAdministradores()
-            : Promise.resolve([])
-          ).catch(() => []),
+          privado(() =>
+            isRoleAdmin
+              ? reservasApi.getAll()
+              : reservasApi.getMisReservas(),
+          ),
+          privado(() => notificacionesApi.getMisNotificaciones()),
+          isRoleAdmin
+            ? privado(() => reportesApi.getAuditoria())
+            : Promise.resolve([]),
+          privado(() => equiposApi.getMisInvitaciones()),
+          privado(() => equiposApi.getMisEquipos()),
+          isRoleAdmin
+            ? privado(() => adminApi.getAdministradores())
+            : Promise.resolve([]),
+          equiposApi.getAll().catch(() => null),
+          currentRole === "cliente"
+            ? privado(() => listaEsperaApi.getMisEspera())
+            : Promise.resolve([]),
+          currentRole === "cliente" && conSesion
+            ? authApi.getMe().catch(() => null)
+            : Promise.resolve(null),
         ]);
+
+        // Mantener al día las inasistencias y la suspensión del cliente.
+        if (perfil?.id) {
+          setCurrentUser((prev) =>
+            prev && Number(prev.id) === Number(perfil.id)
+              ? { ...prev, ...perfil }
+              : prev,
+          );
+        }
+        if (Array.isArray(rawEsperas)) {
+          setWaitlist(rawEsperas.map(mapEsperaFromApi));
+        }
 
         if (Array.isArray(canchas)) {
           setCourts(canchas.map(mapCanchaFromApi));
@@ -570,32 +590,33 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         if (Array.isArray(torneos)) {
           setTournamentsError(null);
           // Enriquecer torneos con sus equipos inscriptos reales desde MySQL
-          const mappedTorneos = await Promise.all(
-            torneos.map(async (t: any) => {
-              const base = mapTorneoFromApi(t);
-              try {
-                const equipos = await equiposApi.getAll(t.id);
-                if (Array.isArray(equipos)) {
-                  base.registeredTeams = equipos.map((eq: any) => ({
-                    id: String(eq.id),
-                    name: eq.nombre,
-                    captain: eq.capitan_nombre || "Capitán",
-                    captainEmail: eq.capitan_email || "capitan@gmail.com",
-                    playersCount: eq.jugadores?.length || 5,
-                    players: eq.jugadores || [],
-                  }));
-                }
-              } catch {
-                // fallback
-              }
-              return base;
-            }),
-          );
+          const mappedTorneos = torneos.map((t: any) => {
+            const base = mapTorneoFromApi(t);
+            base.registeredTeams = (
+              Array.isArray(rawEquiposTorneos) ? rawEquiposTorneos : []
+            )
+              .filter((eq: any) => Number(eq.fk_torneo_id) === Number(t.id))
+              .map((eq: any) => ({
+                id: String(eq.id),
+                name: eq.nombre,
+                captain: eq.capitan_nombre || "Capitán",
+                captainEmail: eq.capitan_email || "",
+                playersCount: eq.jugadores?.length ?? 0,
+                confirmedCount: (eq.jugadores ?? []).filter(
+                  (j: any) => j.estado_invitacion === "ACEPTADA",
+                ).length,
+                players: eq.jugadores || [],
+              }));
+            return base;
+          });
 
           setTournaments(mappedTorneos);
 
           // Seleccionar por defecto el torneo en curso (ej. Copa Verano) para mostrar fixtures y posiciones reales
           const defaultActive =
+            mappedTorneos.find(
+              (t) => Number(t.id) === torneoActivoRef.current,
+            ) ||
             mappedTorneos.find((t) => t.status === "En curso") ||
             mappedTorneos[0];
           if (defaultActive) {
@@ -639,12 +660,17 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
             logs.map((l: any) => ({
               id: String(l.id),
               timestamp: l.created_at
-                ? new Date(l.created_at).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }) + " hs"
-                : "Hoy",
-              adminName: l.usuario_nombre || "Administrador General",
+                ? new Date(l.created_at).toLocaleString("es-AR", {
+                    timeZone: "America/Argentina/Buenos_Aires",
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  }) + " hs"
+                : "",
+              adminName: l.admin_nombre || "Usuario no disponible",
               action: l.accion,
               detail:
                 typeof l.detalles === "string"
@@ -686,7 +712,25 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
                   : "Jugador Registrado",
               dorsal: eq.dorsal,
               status:
-                eq.torneo_estado === "FINALIZADO" ? "Finalizado" : "Activo",
+                eq.torneo_estado === "FINALIZADO"
+                  ? "Finalizado"
+                  : eq.torneo_estado === "CANCELADO"
+                    ? "Cancelado"
+                    : "Activo",
+              canEdit:
+                Boolean(Number(eq.es_capitan)) &&
+                eq.torneo_estado === "INSCRIPCION_ABIERTA",
+              minPlayers: Number(eq.min_jugadores_equipo) || undefined,
+              maxPlayers: Number(eq.max_jugadores_equipo) || undefined,
+              squad: Array.isArray(eq.plantel)
+                ? eq.plantel.map((j: any) => ({
+                    id: Number(j.id),
+                    name: j.nombre,
+                    dorsal: j.dorsal,
+                    isCaptain: Boolean(Number(j.es_capitan)),
+                    invitation: j.estado_invitacion,
+                  }))
+                : [],
               isCaptain: Boolean(eq.es_capitan),
               year: eq.fecha_alta
                 ? new Date(eq.fecha_alta).getFullYear().toString()
@@ -703,10 +747,10 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
               ? rawAdmins
               : [];
           const arbitrosDb = adminList.filter((u: any) => u.rol === "Arbitro");
-          if (arbitrosDb.length > 0) {
+          {
             const mappedReferees: Referee[] = arbitrosDb.map((u: any) => ({
               id: String(u.id),
-              name: `${u.nombre} (Árbitro)`,
+              name: u.nombre,
               badgeNumber: `ARB-${String(u.id).padStart(3, "0")}`,
               sport: "Fútbol Oficial",
               activeMatches: 0,
@@ -738,14 +782,14 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         setCurrentUser(userToSet);
         localStorage.setItem("complejo_user", JSON.stringify(userToSet));
       } else {
-        await authenticateRole(newRole);
+        setCurrentUser(null);
       }
       // Purgar estado específico de usuario anterior para evitar mezcla de perfiles
       setUserParticipations([]);
       setInvitations([]);
       await refreshAllData(newRole);
     },
-    [authenticateRole, refreshAllData],
+    [refreshAllData],
   );
 
   // Inicialización en montaje: si hay usuario previo en localStorage, restaurarlo; si no, esperar login
@@ -824,59 +868,44 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
-  // Sincronizar faltas acumuladas con el usuario en sesión
-  useEffect(() => {
-    if (currentUser && currentUser.inasistencias !== undefined) {
-      setUserAbsences(Number(currentUser.inasistencias));
-    }
-  }, [currentUser]);
+  // Si el servidor rechaza el token, cerrar la sesión y limpiar los datos del usuario.
+  const limpiarSesion = useCallback(() => {
+    apiClient.setToken(null);
+    localStorage.removeItem("complejo_user");
+    sessionStorage.removeItem("complejo_active_screen");
+    setCurrentUser(null);
+    setUserRoleState("cliente");
+    saveTo("userRole", "cliente");
+    setBookings([]);
+    setNotifications([]);
+    setAuditLogs([]);
+    setInvitations([]);
+    setUserParticipations([]);
+    setWaitlist([]);
+  }, []);
 
+  useEffect(() => {
+    window.addEventListener(EVENTO_SESION_EXPIRADA, limpiarSesion);
+    return () =>
+      window.removeEventListener(EVENTO_SESION_EXPIRADA, limpiarSesion);
+  }, [limpiarSesion]);
+
+  const userAbsences = Number(currentUser?.inasistencias ?? 0);
+
+  // La suspensión rige hasta su vencimiento, igual que en el servidor.
   const isUserBanned = Boolean(
-    currentUser?.estado_cuenta === "Suspendida" ||
-    (currentUser?.inasistencias !== undefined &&
-      Number(currentUser.inasistencias) >= 3) ||
-    userAbsences >= 3,
+    currentUser?.estado_cuenta === "Suspendida" &&
+      (!currentUser.suspension_hasta ||
+        new Date(currentUser.suspension_hasta) > new Date()),
   );
 
-  const logAudit = (
-    action: string,
-    detail: string,
-    type: AuditLogItem["type"],
-  ) => {
-    const newLog: AuditLogItem = {
-      id: "aud-" + Date.now(),
-      timestamp:
-        "Hoy, " +
-        new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }) +
-        " hs",
-      adminName:
-        userRole === "admin" ? "Administrador General" : "Sistema Automático",
-      action,
-      detail,
-      type,
-    };
-    setAuditLogs((prev) => [newLog, ...prev]);
-  };
-
-  const addNotification = (
-    title: string,
-    message: string,
-    type: NotificationItem["type"],
-  ) => {
-    const nowIso = new Date().toISOString();
-    const newNotif: NotificationItem = {
-      id: "notif-" + Date.now(),
-      title,
-      message,
-      createdAt: nowIso,
-      timeAgo: "Recién",
-      read: false,
-      type,
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
+  /** Recarga los datos; si falla, la operación ya confirmada por el servidor no se altera. */
+  const recargar = async () => {
+    try {
+      await refreshAllData();
+    } catch (error) {
+      console.warn("[ComplejoContext] Falló la recarga de datos:", error);
+    }
   };
 
   // Reserva de turnos con seña del 30% en MySQL
@@ -894,58 +923,36 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       throw new Error(msg);
     }
 
-    const totalPrice = SPORT_PRICING[sport] || 18000;
-    const depositPaid = Math.round(totalPrice * 0.3);
-    const remainingBalance = totalPrice - depositPaid;
-    const numCanchaId = parseInt(courtId.replace(/\D/g, ""), 10) || 1;
-
-    const cleanDate = normalizeBookingDate(date);
-    const cleanHour =
-      time.replace(" hs", "").trim() +
-      (time.includes(":")
-        ? time.split(":").length === 2
-          ? ":00"
-          : ""
-        : ":00:00");
-
-    // Validación Docente: No permitir turnos en fechas u horarios concluidos
-    const cleanTimeFormatted =
-      cleanHour.length === 5 ? `${cleanHour}:00` : cleanHour;
-    const targetTurnoDate = new Date(
-      `${cleanDate}T${cleanTimeFormatted}-03:00`,
-    );
-    const toleranciaGraciaMs = 5 * 60 * 1000;
-
-    if (targetTurnoDate.getTime() + toleranciaGraciaMs <= Date.now()) {
-      const msg =
-        "No es posible reservar un turno para una fecha u horario que ya ha transcurrido.";
-      throw new Error(msg);
+    const numCanchaId = Number(courtId);
+    if (!Number.isInteger(numCanchaId) || numCanchaId <= 0) {
+      throw new Error("No se pudo identificar la cancha seleccionada.");
     }
 
-    let createdId = "res-" + Date.now();
-    try {
-      const apiRes: any = await reservasApi.create({
-        canchaId: numCanchaId,
-        fecha: cleanDate,
-        hora: cleanHour,
-      });
-      if (apiRes && apiRes.id) {
-        createdId = String(apiRes.id);
-        await refreshAllData();
-      }
-    } catch (err: any) {
-      console.warn("[bookCourt] Error al guardar en MySQL:", err?.message);
+    const cleanDate = normalizeBookingDate(date);
+    const cleanHour = time.replace(/\s*hs\.?$/i, "").trim();
+    const inicio = Date.parse(`${cleanDate}T${cleanHour}:00-03:00`);
+    if (!(inicio > Date.now())) {
       throw new Error(
-        err?.message || "Error al persistir turno en la base de datos.",
+        "No es posible reservar un turno para una fecha u horario que ya ha transcurrido.",
       );
     }
 
-    // Calcular la anticipación real de la reserva.
-    const horasHastaTurno =
-      (targetTurnoDate.getTime() - Date.now()) / (60 * 60 * 1000);
+    const apiRes: any = await reservasApi.create({
+      canchaId: numCanchaId,
+      fecha: cleanDate,
+      hora: cleanHour,
+    });
+    if (!apiRes?.id) {
+      throw new Error("El servidor no confirmó la reserva.");
+    }
+
+    // Los importes son los que confirmó el servidor, según la tarifa de la cancha.
+    const totalPrice = Number(apiRes.montoTotal) || 0;
+    const depositPaid = Number(apiRes.montoSena) || 0;
+    const horasHastaTurno = (inicio - Date.now()) / (60 * 60 * 1000);
 
     const newBooking: BookingItem = {
-      id: createdId,
+      id: String(apiRes.id),
       courtId,
       courtName,
       sport,
@@ -953,28 +960,21 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       time,
       totalPrice,
       depositPaid,
-      remainingBalance,
+      remainingBalance: totalPrice - depositPaid,
       status: "Confirmada",
       hoursUntilMatch: Math.max(0, Math.round(horasHastaTurno)),
       aplicaDevolucion: horasHastaTurno > 24,
       clientName: currentUser?.nombre || "Cliente",
       clientEmail: currentUser?.email || "",
+      rawStatus: "CONFIRMADA",
+      asistencia_confirmada: null,
     };
 
     setBookings((prev) => [
       newBooking,
-      ...prev.filter((b) => b.id !== createdId),
+      ...prev.filter((b) => b.id !== newBooking.id),
     ]);
-    addNotification(
-      "¡Turno Reservado con Éxito!",
-      `Cancha ${courtName} para el ${cleanDate} a las ${time}. Seña abonada: $${depositPaid.toLocaleString()}. Saldo en complejo: $${remainingBalance.toLocaleString()}.`,
-      "reserva",
-    );
-    logAudit(
-      "Nueva Reserva de Cancha",
-      `Cliente reservó ${courtName} (${sport}) para el ${cleanDate} a las ${time}. Seña 30%: $${depositPaid}.`,
-      "reserva",
-    );
+    await recargar();
     return newBooking;
   };
 
@@ -1012,21 +1012,15 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       prev.map((b) =>
         b.id === bookingId
           ? {
-            ...b,
-            status: "Cancelada",
-            aplicaDevolucion: isRefundable,
-          }
+              ...b,
+              status: "Cancelada",
+              aplicaDevolucion: isRefundable,
+            }
           : b,
       ),
     );
 
-    addNotification("Reserva Cancelada", msg, "reserva");
-
-    logAudit(
-      "Cancelación de Reserva",
-      `Reserva #${bookingId} cancelada. Reintegro: $${depositToReturn}.`,
-      "reserva",
-    );
+    await recargar();
 
     return {
       refunded: isRefundable,
@@ -1040,8 +1034,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     courtName: string,
     date: string,
     time: string,
-    userName: string,
-    userPhone: string,
   ): Promise<number> => {
     const cancha = courts.find(
       (c) => c.name.toLowerCase() === courtName.toLowerCase(),
@@ -1060,17 +1052,17 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     const fecha =
       date === "Hoy"
         ? new Intl.DateTimeFormat("sv-SE", {
-          timeZone: "America/Argentina/Buenos_Aires",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(new Date())
+            timeZone: "America/Argentina/Buenos_Aires",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(new Date())
         : date;
 
     const hora = time.replace(/\s*hs\.?$/i, "").trim();
 
     // Si la API falla, el error se propaga al modal.
-    const respuesta: { id?: number } = await listaEsperaApi.unirse({
+    const respuesta: { id?: number; posicion?: number } = await listaEsperaApi.unirse({
       canchaId,
       fecha,
       hora: hora.length === 5 ? `${hora}:00` : hora,
@@ -1082,62 +1074,44 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       );
     }
 
-    // Esta posición es solo una referencia local.
-    // No representa la posición oficial en MySQL.
-    const position = waitlist.length + 1;
+    await recargar();
+    return Number(respuesta.posicion) || 1;
+  };
 
-    const entry: WaitlistEntry = {
-      id: String(respuesta.id),
-      courtName,
-      date: fecha,
-      time,
-      userName,
-      userPhone,
-      position,
-    };
-
-    setWaitlist((prev) => [...prev, entry]);
-
-    addNotification(
-      "Anotado en Lista de Espera",
-      `Tu inscripción para ${courtName}, ${fecha} a las ${time}, fue registrada.`,
-      "info",
-    );
-
-    return position;
+  const leaveWaitlist = async (id: string): Promise<void> => {
+    await listaEsperaApi.cancelar(Number(id));
+    setWaitlist((prev) => prev.filter((w) => w.id !== id));
+    await recargar();
   };
 
   // Gestión de canchas en MySQL
+  const datosCancha = (c: Omit<Court, "id" | "nextSlot" | "status">) => ({
+    nombre: c.name.trim(),
+    deporte: c.sport,
+    superficie: c.surface.trim() || "Sintético",
+    iluminacion: c.hasLighting,
+    precio_hora: c.pricePerHour,
+  });
+
   const addCourt = async (courtData: Omit<Court, "id" | "nextSlot">) => {
-    try {
-      const created = await canchasApi.create({
-        nombre: courtData.name,
-        deporte: courtData.sport.replace("ú", "u").replace("á", "a"),
-        superficie: courtData.surface,
-        iluminacion: courtData.hasLighting,
-        precio_hora: courtData.pricePerHour,
-      });
-      if (created) {
-        await refreshAllData();
-        logAudit(
-          "Cancha Creada",
-          `Admin dio de alta ${courtData.name} (${courtData.sport}) en base de datos.`,
-          "cancha",
-        );
-        addNotification(
-          "Nueva Cancha Habilitada",
-          `${courtData.name} disponible para reservas.`,
-          "info",
-        );
-        return;
-      }
-    } catch (err: any) {
-      console.warn("[ComplejoContext] canchasApi.create falló:", err?.message);
-      alert(
-        `Error al crear cancha en MySQL: ${err?.message || "Permiso denegado"}`,
-      );
-      throw err;
+    const created = await canchasApi.create(datosCancha(courtData));
+    if (!created?.id) {
+      throw new Error("El servidor no confirmó el alta de la cancha.");
     }
+    await recargar();
+  };
+
+  const updateCourt = async (
+    courtId: string,
+    courtData: Omit<Court, "id" | "nextSlot" | "status">,
+  ) => {
+    await canchasApi.update(Number(courtId), datosCancha(courtData));
+    await recargar();
+  };
+
+  const deleteCourt = async (courtId: string) => {
+    await canchasApi.delete(Number(courtId));
+    await recargar();
   };
 
   const toggleCourtStatus = async (courtId: string): Promise<void> => {
@@ -1170,28 +1144,33 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         prev.map((c) =>
           c.id === courtId
             ? {
-              ...c,
-              status: nextActiva ? "activa" : "mantenimiento",
-              nextSlot: nextActiva
-                ? "Libre próximo turno"
-                : "Bloqueada por mantenimiento",
-            }
+                ...c,
+                status: nextActiva ? "activa" : "mantenimiento",
+                nextSlot: nextActiva
+                  ? "Habilitada para reservas"
+                  : "Bloqueada por mantenimiento",
+              }
             : c,
         ),
       );
 
-      logAudit(
-        "Cambio Estado de Cancha",
-        `${target.name} pasó a estado: ${nextActiva ? "Operativa" : "En Mantenimiento"
-        }.`,
-        "cancha",
-      );
+      await recargar();
     } catch (err: unknown) {
       console.error("[toggleCourtStatus] Error al guardar en MySQL:", err);
 
       throw err;
     }
   };
+
+  const datosTorneo = (t: Omit<Tournament, "id" | "registeredTeams">) => ({
+    nombre: t.name.trim(),
+    costo_inscripcion: t.entryFee,
+    valor_partido: t.matchFee,
+    max_equipos: t.maxTeams,
+    fecha_inicio: t.startDate,
+    fecha_fin: t.endDate,
+    premio: t.prize,
+  });
 
   // Creación de torneos en MySQL (sin fallback ficticio)
   const createTournament = async (
@@ -1200,41 +1179,54 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     const limits = SQUAD_LIMITS[tourneyData.sport];
 
     const created = await torneosApi.create({
-      nombre: tourneyData.name.trim(),
-      deporte: tourneyData.sport.replace("ú", "u").replace("á", "a"),
-      costo_inscripcion: tourneyData.entryFee,
-      valor_partido: tourneyData.matchFee,
-      max_equipos: tourneyData.maxTeams,
+      ...datosTorneo(tourneyData),
+      deporte: tourneyData.sport,
       min_jugadores_equipo: limits?.min,
       max_jugadores_equipo: limits?.max,
-      fecha_inicio: tourneyData.startDate,
-      fecha_fin: tourneyData.endDate,
-      reglamento: tourneyData.prize,
     });
 
     if (!created || !created.id) {
       throw new Error("El servidor no confirmó la creación del torneo.");
     }
+    await recargar();
+  };
 
-    try {
-      await refreshAllData();
-    } catch (refreshErr) {
-      console.warn(
-        "[createTournament] Torneo creado en BD, falló la actualización de pantalla:",
-        refreshErr,
-      );
-    }
+  const updateTournament = async (
+    tournamentId: string,
+    tourneyData: Omit<Tournament, "id" | "registeredTeams">,
+  ): Promise<void> => {
+    await torneosApi.update(Number(tournamentId), datosTorneo(tourneyData));
+    await recargar();
+  };
 
-    logAudit(
-      "Torneo Creado",
-      `Se creó el torneo "${created.nombre || tourneyData.name}" (${tourneyData.sport}) en base de datos.`,
-      "torneo",
-    );
-    addNotification(
-      "Nuevo Torneo Abierto",
-      `Inscripciones abiertas para "${created.nombre || tourneyData.name}".`,
-      "torneo",
-    );
+  const cancelTournament = async (
+    tournamentId: string,
+    motivo: string,
+  ): Promise<void> => {
+    await torneosApi.cancelar(Number(tournamentId), motivo);
+    await recargar();
+  };
+
+  const removeTeam = async (teamId: string): Promise<void> => {
+    await equiposApi.retirar(Number(teamId));
+    await recargar();
+  };
+
+  const penalizeTeam = async (
+    teamId: number,
+    puntos: number,
+    motivo: string,
+  ): Promise<void> => {
+    await equiposApi.penalizar(teamId, puntos, motivo);
+    await recargar();
+  };
+
+  const changeMatchStatus = async (
+    matchId: number,
+    estado: "PROGRAMADO" | "SUSPENDIDO",
+  ): Promise<void> => {
+    await partidosApi.cambiarEstado(matchId, estado);
+    await recargar();
   };
 
   // Eliminación de torneos en MySQL
@@ -1251,25 +1243,8 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
 
     await torneosApi.delete(numericId);
 
-    try {
-      await refreshAllData();
-    } catch (refreshErr) {
-      console.warn(
-        "[deleteTournament] Torneo eliminado, falló el refresh:",
-        refreshErr,
-      );
-    }
-
-    logAudit(
-      "Torneo Eliminado",
-      `Se eliminó el torneo "${target.name}" de la base de datos.`,
-      "torneo",
-    );
-    addNotification(
-      "Torneo Eliminado",
-      `Se eliminó "${target.name}".`,
-      "info",
-    );
+    if (torneoActivoRef.current === numericId) torneoActivoRef.current = null;
+    await recargar();
   };
 
   // La inscripción solo se confirma si el backend la registra.
@@ -1306,27 +1281,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       };
     }
 
-    try {
-      await refreshAllData();
-      await fetchTorneoData(numTorneoId);
-    } catch (err) {
-      console.warn(
-        "[registerTeam] El equipo se registró, pero falló la actualización de la pantalla:",
-        err,
-      );
-    }
-
-    logAudit(
-      "Inscripción de Equipo",
-      `Equipo "${teamName}" inscripto con éxito (${players.length} jugadores registrados).`,
-      "torneo",
-    );
-
-    addNotification(
-      "Equipo Inscripto",
-      `Tu equipo "${teamName}" fue admitido en el torneo.`,
-      "torneo",
-    );
+    await recargar();
 
     return { success: true };
   };
@@ -1345,54 +1300,15 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         ? id
         : parseInt(String(id).replace(/\D/g, ""), 10));
 
-    if (targetEquipoId && !isNaN(targetEquipoId)) {
-      try {
-        await equiposApi.responderInvitacion(targetEquipoId, respuesta);
-      } catch (err: any) {
-        // Si el backend retornó un error de validación de negocio (ej: 400, 404, 409), propagar para que no se sume al historial
-        if (err?.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
-          throw new Error(
-            err.message || "Error de validación al responder la invitación",
-          );
-        }
-        console.warn(
-          "[responderInvitacion] API backend no disponible, actualizando estado local:",
-          err?.message,
-        );
-      }
+    if (!targetEquipoId || isNaN(targetEquipoId)) {
+      throw new Error("No se pudo identificar la invitación.");
     }
 
-    // Actualización reactiva instantánea del estado global de invitaciones
+    // Si el servidor no confirma la respuesta, el error se muestra y nada cambia.
+    await equiposApi.responderInvitacion(targetEquipoId, respuesta);
     setInvitations((prev) =>
       prev.filter((i) => i.id !== String(id) && i.equipoId !== targetEquipoId),
     );
-
-    // Si la invitación fue ACEPTADA, agregar inmediatamente a las participaciones del historial
-    if (respuesta === "ACEPTADA" && invItem) {
-      setUserParticipations((prev) => {
-        const alreadyExists = prev.some(
-          (p) =>
-            (p.teamId && p.teamId === invItem.equipoId) ||
-            (p.teamName.trim().toLowerCase() ===
-              invItem.team.trim().toLowerCase() &&
-              p.tournamentName.trim().toLowerCase() ===
-              invItem.tournament.trim().toLowerCase()),
-        );
-        if (alreadyExists) return prev;
-
-        const newParticipation: UserTeamParticipation = {
-          id: "part-" + (invItem.equipoId || Date.now()),
-          teamId: invItem.equipoId,
-          teamName: invItem.team,
-          tournamentName: invItem.tournament,
-          role: invItem.role || "Jugador Registrado",
-          status: "Activo",
-          isCaptain: false,
-          year: new Date().getFullYear().toString(),
-        };
-        return [newParticipation, ...prev];
-      });
-    }
 
     const teamName = invItem?.team || "Equipo";
     const msg =
@@ -1400,9 +1316,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         ? `¡Aceptaste la invitación para sumarte a "${teamName}"!`
         : `Rechazaste la invitación para sumarte a "${teamName}".`;
 
-    logAudit("Invitación a Equipo", msg, "torneo");
-    addNotification("Invitación Respondida", msg, "torneo");
-    await refreshAllData();
+    await recargar();
     return { success: true, message: msg };
   };
 
@@ -1415,22 +1329,19 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     yellowCards?: TarjetaConJugador[],
     redCards?: TarjetaRojaConJugador[],
     observations?: string,
+    goleadores?: GoleadorResultadoDTO[],
   ): Promise<void> => {
     if (status !== "Disputado") {
       throw new Error(
         "Para guardar el resultado, seleccioná el estado Disputado.",
       );
     }
-    if (
-      !Number.isInteger(homeScore) ||
-      !Number.isInteger(awayScore) ||
-      homeScore < 0 ||
-      awayScore < 0 ||
-      homeScore > 99 ||
-      awayScore > 99
-    ) {
-      throw new Error("Los goles deben ser números enteros entre 0 y 99.");
-    }
+    const errorValidacion = errorMarcador(
+      fixtures.find((f) => f.id === matchId)?.sport,
+      homeScore,
+      awayScore,
+    );
+    if (errorValidacion) throw new Error(errorValidacion);
 
     // Las tarjetas se envían como registros independientes, no como texto del informe.
     const tarjetas: TarjetaResultadoDTO[] = [
@@ -1461,252 +1372,79 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
       })
       .sort((a, b) => a.minuto - b.minuto);
 
-    const finalObs =
-      observations?.trim() ||
-      "Resultado registrado oficialmente por el árbitro.";
-
     // Esta solicitud debe completarse correctamente para considerar el acta guardada.
     // Si la API falla, el error se propaga al formulario y no se modifica el fixture local.
+    // Sin observaciones nuevas, el servidor conserva las ya registradas.
     await partidosApi.registrarResultado(matchId, {
       golesLocal: homeScore,
       golesVisitante: awayScore,
-      observaciones: finalObs,
+      ...(observations?.trim() ? { observaciones: observations.trim() } : {}),
       tarjetas,
+      ...(goleadores ? { goleadores } : {}),
     });
 
     setFixtures((prev) =>
       prev.map((m) =>
         m.id === matchId
-          ? {
-            ...m,
-            homeScore,
-            awayScore,
-            status: "Disputado",
-            observations: finalObs,
-            yellowCards,
-            redCards,
-          }
+          ? { ...m, homeScore, awayScore, status: "Disputado" }
           : m,
       ),
     );
-
-    // Una falla posterior de sincronización no debe confundirse con un fallo de guardado.
-    try {
-      const targetMatch = fixtures.find((f) => f.id === matchId);
-      if (targetMatch?.tournamentId) {
-        await fetchTorneoData(targetMatch.tournamentId);
-      }
-      await refreshAllData();
-
-      logAudit(
-        "Resultado Oficial Registrado en BD",
-        `Partido #${matchId} finalizado ${homeScore}-${awayScore}.`,
-        "partido",
-      );
-      addNotification(
-        "Resultado Guardado",
-        `Partido #${matchId} actualizado: ${homeScore} a ${awayScore}.`,
-        "torneo",
-      );
-    } catch (error) {
-      console.warn(
-        "[saveMatchResult] El servidor confirmó el resultado, pero falló la actualización de pantalla:",
-        error,
-      );
-    }
+    await recargar();
   };
 
   // Asignación de árbitros conectada a MySQL
   const assignReferee = async (
     matchId: number,
-    refereeNameOrId: string,
+    refereeId: string,
   ): Promise<void> => {
-    const ref =
-      referees.find(
-        (r) =>
-          r.id === refereeNameOrId ||
-          r.name.toLowerCase().includes(refereeNameOrId.toLowerCase()),
-      ) || referees[0];
-    const arbitroId = ref ? parseInt(ref.id, 10) : 2;
-    const displayName = ref?.name || refereeNameOrId;
-
-    try {
-      await partidosApi.asignarArbitro(matchId, arbitroId);
-      const targetMatch = fixtures.find((f) => f.id === matchId);
-      if (targetMatch && targetMatch.tournamentId) {
-        await fetchTorneoData(targetMatch.tournamentId);
-      }
-      await refreshAllData();
-      logAudit(
-        "Designación Arbitral",
-        `Árbitro ${displayName} asignado al partido ID #${matchId} en base de datos.`,
-        "torneo",
-      );
-    } catch (err: any) {
-      console.warn("[assignReferee] API error:", err?.message);
-      setFixtures((prev) =>
-        prev.map((m) =>
-          m.id === matchId ? { ...m, refereeName: displayName } : m,
-        ),
-      );
+    const arbitroId = Number(refereeId);
+    if (!Number.isInteger(arbitroId) || arbitroId <= 0) {
+      throw new Error("Seleccioná un árbitro válido.");
     }
+    await partidosApi.asignarArbitro(matchId, arbitroId);
+    await recargar();
   };
 
   // Asignación manual de cancha, día y rango horario para partidos de torneo
   const assignMatchSchedule = async (
     matchId: number,
     courtId: string,
-    courtName: string,
+    _courtName: string,
     date: string,
     time: string,
   ): Promise<{ success: boolean; error?: string }> => {
     try {
-      const numCanchaId = parseInt(courtId, 10);
-      try {
-        await partidosApi.reprogramar(matchId, {
-          canchaId: numCanchaId,
-          fecha: date,
-          hora: time.replace(" hs", "").trim(),
-        });
-        const targetMatch = fixtures.find((f) => f.id === matchId);
-        if (targetMatch && targetMatch.tournamentId) {
-          await fetchTorneoData(targetMatch.tournamentId);
-        }
-        await refreshAllData();
-      } catch (apiErr: any) {
-        if (
-          apiErr?.statusCode &&
-          apiErr.statusCode >= 400 &&
-          apiErr.statusCode < 500
-        ) {
-          return {
-            success: false,
-            error: apiErr.message || "Error de asignación de cancha y horario",
-          };
-        }
-        console.warn("[assignMatchSchedule] Fallback local:", apiErr?.message);
-      }
-
-      setFixtures((prev) =>
-        prev.map((m) =>
-          m.id === matchId
-            ? {
-              ...m,
-              court: courtName,
-              courtId,
-              date,
-              time: time.includes("hs") ? time : `${time} hs`,
-              status: m.status === "Disputado" ? "Disputado" : "Programado",
-            }
-            : m,
-        ),
-      );
-
-      logAudit(
-        "Asignación de Partido",
-        `Partido #${matchId} programado en ${courtName} para el ${date} a las ${time}.`,
-        "partido",
-      );
-      addNotification(
-        "Partido Programado",
-        `Encuentro programado en ${courtName} (${date} ${time}).`,
-        "torneo",
-      );
-      return { success: true };
+      await partidosApi.reprogramar(matchId, {
+        canchaId: Number(courtId),
+        fecha: date,
+        hora: time.replace(/\s*hs\.?$/i, "").trim(),
+      });
     } catch (err: any) {
       return {
         success: false,
         error: err?.message || "Error al asignar cancha y horario",
       };
     }
+    await recargar();
+    return { success: true };
   };
 
   // Control de inasistencias en MySQL
   const markAbsence = async (
-    clientName: string,
-    courtName: string,
-    bookingId?: string,
-  ): Promise<void> => {
-    let targetBookingId = bookingId;
-    if (!targetBookingId) {
-      const b = bookings.find(
-        (item) =>
-          item.status !== "Cancelada" &&
-          (item.clientName?.toLowerCase().includes(clientName.toLowerCase()) ||
-            clientName.toLowerCase().includes(item.clientName?.toLowerCase())),
-      );
-      if (b) targetBookingId = b.id;
+    bookingId: string,
+  ): Promise<{ suspended: boolean }> => {
+    const res: any = await reservasApi.registrarInasistencia(Number(bookingId));
+    if (res?.estado !== "INASISTENCIA") {
+      throw new Error("El servidor no confirmó la inasistencia.");
     }
-    if (!targetBookingId && bookings.length > 0) {
-      const b =
-        bookings.find((item) => item.status !== "Cancelada") || bookings[0];
-      targetBookingId = b.id;
-    }
-
-    if (targetBookingId) {
-      const numId = parseInt(targetBookingId.replace(/\D/g, ""), 10);
-      if (!isNaN(numId)) {
-        try {
-          await reservasApi.registrarInasistencia(numId);
-          await refreshAllData();
-        } catch (err: any) {
-          console.warn("[markAbsence] API error:", err?.message);
-        }
-      }
-    }
-
-    setUserAbsences((prev) => {
-      const next = prev + 1;
-      if (next >= 3) {
-        addNotification(
-          "⚠️ SANCIÓN APLICADA: Suspensión por Inasistencias",
-          `El usuario ${clientName} ha acumulado 3 inasistencias consecutivas. Cuenta suspendida por 2 semanas en MySQL.`,
-          "sancion",
-        );
-        return 0; // Se resetea el contador tras aplicar la suspensión (corrección docente)
-      } else {
-        addNotification(
-          "Inasistencia Registrada",
-          `Se registró una inasistencia a ${clientName} en ${courtName}. Acumula ${next}/3 faltas consecutivas.`,
-          "sancion",
-        );
-        return next;
-      }
-    });
+    await recargar();
+    return { suspended: Boolean(res.cuentaSuspendida) };
   };
 
   const confirmarAsistencia = async (bookingId: string): Promise<void> => {
-    const numId = parseInt(bookingId.replace(/\D/g, ""), 10);
-    if (!isNaN(numId)) {
-      try {
-        await reservasApi.confirmarAsistencia(numId);
-        await refreshAllData();
-      } catch (err: any) {
-        console.warn("[confirmarAsistencia] API error:", err?.message);
-        throw new Error(
-          err?.message ||
-          "Error al persistir confirmación de asistencia en el servidor.",
-        );
-      }
-    }
-    setUserAbsences(0); // Resetea contador consecutivo de inasistencias al asistir
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? {
-            ...b,
-            status: "Completada",
-            asistencia_confirmada: true,
-            rawStatus: "FINALIZADA",
-          }
-          : b,
-      ),
-    );
-    addNotification(
-      "Asistencia Confirmada",
-      "Se confirmó la asistencia y se restableció a 0 el contador de inasistencias consecutivas.",
-      "reserva",
-    );
+    await reservasApi.confirmarAsistencia(Number(bookingId));
+    await recargar();
   };
 
   const markNotificationRead = (notifId: string) => {
@@ -1715,23 +1453,13 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     );
     const numId = parseInt(notifId.replace(/\D/g, ""), 10);
     if (!isNaN(numId)) {
-      notificacionesApi.marcarLeida(numId).catch(() => { });
+      notificacionesApi.marcarLeida(numId).catch(() => {});
     }
   };
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    notificacionesApi.marcarTodas().catch(() => { });
-  };
-
-  const resetDemoData = () => {
-    localStorage.clear();
-    refreshAllData();
-    addNotification(
-      "Datos Sincronizados",
-      "Se recargaron los registros de la base de datos MySQL.",
-      "info",
-    );
+    notificacionesApi.marcarTodas().catch(() => {});
   };
 
   const unreadNotifsCount = notifications.filter((n) => !n.read).length;
@@ -1760,15 +1488,24 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         isUserBanned,
         invitations,
         userParticipations,
+        limpiarSesion,
         fetchTorneoData,
         refreshAllData,
         bookCourt,
         cancelBooking,
         joinWaitlist,
+        leaveWaitlist,
         addCourt,
+        updateCourt,
+        deleteCourt,
         toggleCourtStatus,
         createTournament,
+        updateTournament,
+        cancelTournament,
         deleteTournament,
+        removeTeam,
+        penalizeTeam,
+        changeMatchStatus,
         registerTeam,
         responderInvitacion,
         saveMatchResult,
@@ -1778,7 +1515,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         confirmarAsistencia,
         markNotificationRead,
         markAllNotificationsRead,
-        resetDemoData,
       }}
     >
       {children}

@@ -60,7 +60,7 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
 
   if (!isOpen || !slot) return null;
 
-  const totalPrice = slot.price || 18000;
+  const totalPrice = slot.price || 0;
   const deposit = Math.round(totalPrice * 0.3);
   const remaining = totalPrice - deposit;
 
@@ -69,6 +69,22 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
     if (method === 'tarjeta') {
       if (!cardNum.trim() || !cardHolder.trim()) {
         setCardError('Por favor ingresa el número de tarjeta y el nombre del titular para continuar.');
+        return;
+      }
+      // El pago es simulado, pero se exige un formato de tarjeta coherente.
+      if (cardNum.replace(/\D/g, '').length < 15) {
+        setCardError('El número de tarjeta debe tener 15 o 16 dígitos.');
+        return;
+      }
+      const [mes, anio] = cardExpiry.split('/').map(Number);
+      const hoy = new Date();
+      const vencida = 2000 + anio < hoy.getFullYear() || (2000 + anio === hoy.getFullYear() && mes < hoy.getMonth() + 1);
+      if (!/^\d{2}\/\d{2}$/.test(cardExpiry) || mes < 1 || mes > 12 || vencida) {
+        setCardError('El vencimiento es inválido o la tarjeta está vencida.');
+        return;
+      }
+      if (!/^\d{3,4}$/.test(cardCvv)) {
+        setCardError('El CVV debe tener 3 o 4 dígitos.');
         return;
       }
     }
@@ -236,7 +252,7 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
                     maxLength={4}
                     placeholder="123"
                     value={cardCvv}
-                    onChange={(e) => setCardCvv(e.target.value)}
+                    onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ''))}
                     className="pago-modal__input pago-modal__input--center"
                   />
                 </div>
@@ -253,7 +269,7 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
 
           {/* Scope notice */}
           <p className="pago-modal__notice">
-            * La seña se procesa de manera inmediata y segura para confirmar tu reserva en el sistema.
+            * Pago simulado con fines académicos: no se realiza ningún cobro real ni se guardan los datos de la tarjeta.
           </p>
 
           {/* Actions */}
