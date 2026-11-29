@@ -8,7 +8,7 @@ Aplicación web interactiva para la gestión integral de canchas, reservas, torn
 
 * **Framework:** [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 * **Bundler & Dev Server:** [Vite 8](https://vitejs.dev/)
-* **Estilos:** Tailwind CSS v4 con diseño atlético de alto contraste
+* **Estilos:** CSS propio por pantalla y componentes comunes (`src/styles`), sobre una base de utilidades de Tailwind CSS v4 ya compilada en `src/index.css` (Tailwind no es una dependencia del proyecto)
 * **Iconos y UI:** Componentes táctiles interactivos, modales accesibles y navegación por roles
 
 ---
@@ -69,3 +69,5 @@ La aplicación estará disponible en `http://localhost:5173/`.
 * `npm run build`: Compila TypeScript (`tsc -b`) y genera el bundle optimizado de producción en `/dist`.
 * `npm run preview`: Previsualiza localmente el build de producción.
 * `npm run lint`: Ejecuta el linter ultrarrápido Oxlint.
+
+La aplicación publicada está en https://frontend-complejo-ub.vercel.app

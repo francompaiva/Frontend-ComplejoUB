@@ -2,7 +2,7 @@
 ## Documento Técnico de Referencia y Contexto para NotebookLM
 **Proyecto:** Plataforma de Gestión de Turnos y Torneos — Complejo Deportivo UB  
 **Institución:** Universidad de Belgrano (UB)  
-**Entorno Tecnológico:** React 19.2, TypeScript 6.0, Vite 8.2, Tailwind CSS, REST API Client nativo.
+**Entorno Tecnológico:** React 19.2, TypeScript 6.0, Vite 8.2, CSS propio, REST API Client nativo.
 
 ---
 
@@ -14,7 +14,7 @@ El objetivo central de esta unidad es dominar la arquitectura de una **Single Pa
 3. **Gestión Centralizada del Estado:** Utilización de la **Context API** de React como único cerebro reactivo de la UI, complementado con funciones memorizadas (`useCallback`).
 4. **Capa de Red Segura y Tipada:** Implementación de un cliente HTTP bajo el patrón **Singleton** que inyecta tokens criptográficos **JWT Bearer** y valida contratos **DTO** (`ApiResponse<T>`).
 5. **Capa de Transformación de Datos (Data Mappers):** Conversión sistemática del esquema relacional de la base de datos (`snake_case`) a las entidades de dominio de la vista (`camelCase`).
-6. **Navegación Adaptativa Basada en Roles (RBAC UI):** Restricción de pantallas, modales y acciones operativas según el perfil autenticado (`cliente`, `arbitro`, `admin`).
+6. **Navegación Adaptativa Basada en Roles (RBAC UI):** Restricción de pantallas, modales y acciones operativas según el perfil autenticado (`cliente`, `arbitro`, `admin`, `superadmin`).
 
 ---
 
@@ -24,7 +24,8 @@ El objetivo central de esta unidad es dominar la arquitectura de una **Single Pa
 src/
 ├── main.tsx                  # Punto de entrada de la aplicación; montaje del Virtual DOM con createRoot.
 ├── App.tsx                   # Orquestador del enrutamiento condicional por rol (RBAC) y modales globales.
-├── index.css / App.css       # Configuración global y directivas atómicas de Tailwind CSS.
+├── index.css / App.css       # Base de utilidades Tailwind ya compilada y estilos del encabezado.
+├── styles/                   # Colores y componentes comunes (CSS propio).
 ├── api/                      # Capa de infraestructura de red y contratos HTTP
 │   ├── client.ts             # Instancia Singleton ApiClient (Fetch API + inyección de JWT Bearer).
 │   └── endpoints.ts          # Repositorio modular de endpoints agrupados por dominios de negocio.
@@ -40,7 +41,8 @@ src/
 └── components/               # Componentes atómicos reutilizables y modales de diálogo globales
     ├── ConfirmacionPagoModal.tsx  # Confirmación de reserva y cobro del 30% de seña.
     ├── InscripcionTorneoModal.tsx # Formulario de inscripción de equipos y validación de nómina.
-    └── ListaEsperaModal.tsx       # Registro automático en turnos con concurrencia saturada.
+    ├── ListaEsperaModal.tsx       # Inscripción en la lista de espera de un turno ocupado.
+    └── DialogoProvider.tsx        # Ventanas propias de confirmación y aviso.
 ```
 
 ---
@@ -61,12 +63,12 @@ src/
 * **Verificación Estricta en el Pipeline de Build (`tsc -b && vite build`):** El compilador valida exhaustivamente la compatibilidad de tipos antes de empaquetar, garantizando que no existan lecturas de campos indefinidos ni llamadas HTTP con parámetros inválidos.
 
 ### 3.3. Vite 8 (Herramienta de Empaquetado y Servidor de Desarrollo)
-* **Native ES Modules (ESM):** Vite no empaqueta toda la aplicación en desarrollo; aprovecha los módulos ES nativos del navegador, delegando la transpilación a `esbuild` (escrito en Go) bajo demanda.
+* **Native ES Modules (ESM):** Vite no empaqueta toda la aplicación en desarrollo; aprovecha los módulos ES nativos del navegador, delegando la transpilación a Oxc (escrito en Rust) bajo demanda.
 * **Hot Module Replacement (HMR):** Actualizaciones en milisegundos en el navegador sin perder el estado en memoria de los formularios y componentes.
-* **Optimización de Producción:** Utiliza Rollup para generar paquetes finales altamente comprimidos con *Tree Shaking* (depuración de código no utilizado) y división de fragmentos (*Code Splitting*).
+* **Optimización de Producción:** Utiliza Rolldown para generar paquetes finales comprimidos con *Tree Shaking* (depuración de código no utilizado).
 
-### 3.4. Tailwind CSS (Enfoque Utility-First)
-* Estilos aplicados mediante clases atómicas utilitarias directamente sobre el JSX.
+### 3.4. Estilos
+* CSS propio por pantalla (`screens/*.css`) y componentes comunes (`styles/`), más una base de utilidades de Tailwind CSS ya compilada en `index.css`.
 * Garantiza consistencia con la identidad visual corporativa:
   * Color de Fondo Principal: `#293827` (verde bosque profundo).
   * Color Primario Institucional: `#65C556` (verde brillante de acento y acciones interactivas).
@@ -78,51 +80,37 @@ src/
 ### 4.1. Cliente HTTP Desacoplado (`src/api/client.ts`)
 Implementa el patrón de diseño **Singleton** a través de la clase `ApiClient`:
 ```typescript
+// Versión resumida
 class ApiClient {
-  private token: string | null = null;
+  private token = localStorage.getItem('complejo_ub_token');
 
-  constructor() {
-    this.token = localStorage.getItem('complejo_ub_token');
-  }
+  async request<T>(endpoint: string, options: RequestInit = {}, esReintento = false): Promise<T> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (this.token) headers['Authorization'] = `Bearer ${this.token}`;
 
-  setToken(token: string | null) {
-    this.token = token;
-    if (token) localStorage.setItem('complejo_ub_token', token);
-    else localStorage.removeItem('complejo_ub_token');
-  }
-
-  async request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string>),
-    };
-
-    // Inyección de credenciales JWT Bearer
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`;
-    }
-
-    const response = await fetch(url, { ...options, headers });
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
     const json: ApiResponse<T> = await response.json();
 
     if (!response.ok || !json.success) {
-      throw new Error(json.error?.message || `Error HTTP (${response.status})`);
+      // 503: la base estaba suspendida. Las consultas se reintentan una vez.
+      // 401: se descarta el token y se avisa que la sesión expiró.
+      throw new Error(json.error?.message);
     }
-
     return json.data as T;
   }
 }
 export const apiClient = new ApiClient();
 ```
 * **Ventajas:**
-  * Centraliza la URL base de la API (`http://localhost:4000/api/v1`).
+  * Centraliza la URL base de la API: `VITE_API_URL`, el proxy `/api/v1` en desarrollo o el backend de Render en producción.
   * Inyección automática del encabezado `Authorization: Bearer <token>` sin intervención de las pantallas.
   * Normalización unificada de respuestas y captura centralizada de errores (códigos 4xx y 5xx).
 
 ### 4.2. Repositorio de Endpoints (`src/api/endpoints.ts`)
 Organiza los llamados HTTP por dominio funcional:
-* `authApi`: Login, registro y verificación de token (`/auth/me`).
+* `authApi`: Login, registro, verificación, perfil y contraseña.
+* `adminApi`: Clientes, suspensiones, administradores y árbitros.
+* `sancionesApi`: Consulta y anulación de sanciones.
 * `canchasApi`: Listado general, disponibilidad por fecha y ABM de canchas.
 * `reservasApi`: Creación de turnos, consulta de historial y cancelaciones con auditoría.
 * `torneosApi`: Listado de ligas, generación de fixture Round-Robin y tablas de posiciones.
@@ -135,19 +123,22 @@ Organiza los llamados HTTP por dominio funcional:
 ### 4.3. Hidratación Concurrente y Tolerancia a Fallos (`ComplejoContext.tsx`)
 Al iniciar la aplicación, el contexto convoca en paralelo las entidades maestras mediante `Promise.all`:
 ```typescript
-const [canchas, torneos, resReservas, notifs, logs] = await Promise.all([
-  canchasApi.getAll().catch(() => []),
-  torneosApi.getAll().catch(() => []),
-  reservasApi.getAll().catch(() => []),
-  notificacionesApi.getMisNotificaciones().catch(() => []),
-  reportesApi.getAuditoria().catch(() => []),
+// Versión resumida: ante un error se conserva lo que ya está en pantalla.
+const privado = (consulta) => conSesion ? consulta().catch(() => null) : Promise.resolve([]);
+
+const [canchas, torneos, reservas, notificaciones, auditoria] = await Promise.all([
+  canchasApi.getAll().catch(() => null),
+  torneosApi.getAll().catch(() => null),
+  privado(() => esAdmin ? reservasApi.getAll() : reservasApi.getMisReservas()),
+  privado(() => notificacionesApi.getMisNotificaciones()),
+  // ...invitaciones, equipos, lista de espera y perfil
 ]);
 ```
 * **Concurrencia de Red:** El tiempo total de carga equivale al del request más lento ($\max(t_i)$), en lugar de la suma secuencial ($\sum t_i$).
-* **Resiliencia:** Los bloques `.catch(() => [])` individuales impiden que un error en un servicio auxiliar interrumpa la carga de servicios críticos como canchas o reservas.
+* **Resiliencia:** Los bloques `.catch(() => null)` individuales impiden que un error en un servicio auxiliar interrumpa la carga de servicios críticos como canchas o reservas.
 
 ### 4.4. Carga Bajo Demanda (*On-Demand Fetching*)
-Para optimizar el uso de red y memoria, el fixture y la tabla de posiciones de los torneos no se cargan todos juntos al inicio. La función `fetchTorneoData(torneoId)` se invoca únicamente cuando el usuario selecciona un torneo específico en [`MisTorneos.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/screens/MisTorneos.tsx) o [`AdminTorneo.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/screens/AdminTorneo.tsx).
+Para optimizar el uso de red y memoria, el fixture y la tabla de posiciones de los torneos no se cargan todos juntos al inicio. La función `fetchTorneoData(torneoId)` se invoca únicamente cuando el usuario selecciona un torneo específico en [`MisTorneos.tsx`](src/screens/MisTorneos.tsx) o [`AdminTorneo.tsx`](src/screens/AdminTorneo.tsx).
 
 ### 4.5. Capa de Transformación de Datos (Data Mappers)
 Aísla la estructura de la base de datos de los componentes visuales:
@@ -158,13 +149,14 @@ Aísla la estructura de la base de datos de los componentes visuales:
 
 ## 5. Control de Acceso Basado en Roles en la Interfaz (RBAC UI)
 
-En [`src/App.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/App.tsx), el acceso a las pantallas está gobernado por una matriz de roles:
+En [`src/App.tsx`](src/App.tsx), el acceso a las pantallas está gobernado por una matriz de roles:
 
 | Rol | Pantalla Inicial | Pantallas Habilitadas | Funcionalidades Clave |
 | :--- | :--- | :--- | :--- |
 | **`cliente`** | `landing` | `landing`, `mis-reservas`, `mis-torneos` | Consulta de disponibilidad en tiempo real, reserva con pago de seña (30%), cancelación con política de reembolso >24h, inscripción de equipos en torneos. |
 | **`arbitro`** | `arbitro` | `arbitro`, `mis-torneos` | Planilla digital oficial, visualización de partidos asignados, carga de goles, registro de amonestados/expulsados y actas de disciplina. |
-| **`admin`** | `admin-agenda` | Todas las pantallas (`admin-*`, `landing`, `mis-torneos`, `arbitro`) | Agenda operativa diaria, control de inasistencias, ABM de canchas y tarifas, generación de fixtures de torneos, métricas de recaudación y auditoría de acciones. |
+| **`admin`** | `admin-agenda` | `admin-*` (salvo `admin-usuarios`), `landing`, `mis-torneos`, `arbitro` | Agenda operativa diaria, control de inasistencias, ABM de canchas y tarifas, generación de fixtures de torneos, métricas de recaudación y auditoría de acciones. |
+| **`superadmin`** | `admin-agenda` | Todas las del administrador y `admin-usuarios` | Alta, promoción y revocación de administradores y árbitros. |
 
 ### Guardia de Navegación Reactiva:
 ```typescript
@@ -182,16 +174,16 @@ Si un usuario con rol `cliente` intenta forzar el acceso a una vista administrat
 
 ## 6. Lógica de Negocio en la Capa de Presentación
 
-### 6.1. Grilla de Disponibilidad en Tiempo Real ([`LandingPage.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/screens/LandingPage.tsx))
-La función `getSlotStatus(courtName, hour)` determina el estado de cada franja horaria cruzando dos fuentes de verdad:
-1. **Partidos de Torneo:** Verifica si existe un partido oficial programado (`fixtures`) en esa cancha y hora.
-2. **Reservas Confirmadas:** Verifica si existe una reserva activa (`bookings`) en MySQL.
+### 6.1. Grilla de Disponibilidad en Tiempo Real ([`LandingPage.tsx`](src/screens/LandingPage.tsx))
+La función `getSlotStatus(courtId, courtName, hour)` muestra el estado que calcula el servidor (`GET /canchas/:id/disponibilidad`):
+1. **Partidos de Torneo:** el turno queda bloqueado solo en esa cancha y horario (RF-06).
+2. **Reservas Confirmadas:** el turno figura ocupado.
 3. Si no hay colisiones, la franja se declara `Libre` y permite la reserva. Si está ocupada, se ofrece sumarse a la `Lista de Espera`.
 
-### 6.2. Política de Cancelación y Reembolso ([`ComplejoContext.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/context/ComplejoContext.tsx))
-Al solicitar la cancelación de un turno en [`MisReservas.tsx`](file:///c:/Users/seba/Frontend-ComplejoUB/src/screens/MisReservas.tsx):
+### 6.2. Política de Cancelación y Reembolso ([`ComplejoContext.tsx`](src/context/ComplejoContext.tsx))
+Al solicitar la cancelación de un turno en [`MisReservas.tsx`](src/screens/MisReservas.tsx):
 * **Anticipación > 24 horas:** El sistema autoriza la cancelación y genera una notificación de reintegro del 100% del monto de la seña abonada.
-* **Anticipación < 24 horas:** El sistema confirma la cancelación pero retiene la seña de acuerdo con el reglamento del complejo, notificando al usuario e impactando la auditoría interna.
+* **Anticipación de 24 horas o menos:** El sistema confirma la cancelación pero retiene la seña de acuerdo con el reglamento del complejo, notificando al usuario e impactando la auditoría interna.
 
 ---
 
