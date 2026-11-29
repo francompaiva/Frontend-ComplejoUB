@@ -41,6 +41,8 @@
 }
 
 .app-header__logo {
+  /* Compensa el margen desparejo del archivo del logo. */
+  transform: translate(-0.4%, 3.4%);
   display: block;
   width: 42px;
   height: 42px;
