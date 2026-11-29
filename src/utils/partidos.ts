@@ -31,12 +31,12 @@ export const estadoVisiblePartido = (partido: FixtureMatch): string => {
   return partido.status;
 };
 
-/** Indica si el encuentro ya comenzó (horario argentino) y admite la carga del resultado. */
-export const partidoComenzado = (partido: FixtureMatch): boolean => {
+/** Indica si el encuentro ya terminó (una hora después de su inicio, en horario argentino). */
+export const partidoTerminado = (partido: FixtureMatch): boolean => {
   const fecha = partido.date?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
   const hora = partido.time?.match(/^\d{2}:\d{2}/)?.[0];
   if (!fecha || !hora) return false;
-  return Date.parse(`${fecha}T${hora}:00-03:00`) <= Date.now();
+  return Date.parse(`${fecha}T${hora}:00-03:00`) + 3600000 <= Date.now();
 };
 
 export const partidoPendiente = (partido: FixtureMatch): boolean =>

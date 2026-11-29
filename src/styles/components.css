@@ -508,7 +508,7 @@ body:has(.ub-modal-backdrop) {
 /* Goleadores del acta arbitral */
 .ub-scorers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 16px;
 }
 
@@ -516,8 +516,41 @@ body:has(.ub-modal-backdrop) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
   color: var(--ub-color-text);
   font-size: 13px;
+}
+
+.ub-scorers__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ub-color-border);
+}
+
+.ub-scorers__head span {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ub-color-surface);
+  color: var(--ub-color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ub-scorers__head .is-done {
+  background: var(--ub-color-primary);
+  color: var(--ub-color-background);
+}
+
+.ub-scorers__head .is-over {
+  background: var(--ub-color-danger);
+  color: #fff;
 }
 
 .ub-scorers__row {
@@ -528,9 +561,72 @@ body:has(.ub-modal-backdrop) {
   color: var(--ub-color-text-secondary);
 }
 
-.ub-scorers__row .ub-input {
-  width: 72px;
+.ub-scorers__row.has-goals > span {
+  color: var(--ub-color-text);
+  font-weight: 700;
+}
+
+/* Contador con botones */
+.ub-counter {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-surface);
+}
+
+.ub-counter.has-value {
+  border-color: var(--ub-color-primary);
+}
+
+.ub-counter button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--ub-color-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ub-counter button:hover:not(:disabled) {
+  background: rgba(101, 197, 86, 0.15);
+}
+
+.ub-counter button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.ub-counter input {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
   text-align: center;
+  outline: none;
+}
+
+.ub-counter.has-value input {
+  color: var(--ub-color-primary);
+}
+
+.ub-counter--lg button {
+  width: 46px;
+  height: 64px;
+  font-size: 24px;
+}
+
+.ub-counter--lg input {
+  font-size: 30px;
 }
 
 /* Estadísticas del torneo */
@@ -556,5 +652,520 @@ body:has(.ub-modal-backdrop) {
 @media (max-width: 800px) {
   .ub-sanctions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Sanciones según su tipo */
+.ub-sanctions__list li {
+  border-left-width: 4px;
+}
+.ub-sanctions__list li > div {
+  align-items: center;
+}
+.ub-sanctions__list .is-yellow { border-left-color: #facc15; }
+.ub-sanctions__list .is-yellow b { color: #facc15; }
+.ub-sanctions__list .is-red { border-left-color: #ef4444; }
+.ub-sanctions__list .is-red b { color: #f87171; }
+.ub-sanctions__list .is-orange { border-left-color: #f59e0b; }
+.ub-sanctions__list .is-orange b { color: #f59e0b; }
+.ub-sanctions__list .is-neutral { border-left-color: var(--ub-color-primary); }
+.ub-sanctions__list .is-neutral b { color: var(--ub-color-primary); }
+
+.ub-chip-button--danger {
+  border-color: var(--ub-color-danger);
+  color: #f87171;
+}
+
+.ub-chip-button--danger:hover:not(:disabled) {
+  background: var(--ub-color-danger);
+  color: #fff;
+}
+
+.ub-button--danger {
+  border-color: var(--ub-color-danger);
+  background: var(--ub-color-danger);
+  color: #fff;
+}
+
+.ub-button--danger:hover:not(:disabled) {
+  background: #c53030;
+}
+
+/* Las ventanas de confirmación se muestran por encima de las demás */
+.ub-dialog {
+  z-index: 2100;
+}
+
+.ub-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ub-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ub-color-primary);
+}
+
+.ub-form-ok {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ub-color-primary);
+  border-radius: var(--ub-radius-md);
+  background: rgba(101, 197, 86, 0.12);
+  color: #d5f5cf;
+  font-size: 13px;
+}
+
+.ub-link {
+  align-self: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ub-color-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ub-link:hover {
+  text-decoration: underline;
+}
+
+.ub-recover h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ub-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ub-account {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.ub-account form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ub-color-border);
+}
+
+.ub-account h4 {
+  margin: 0;
+  color: var(--ub-color-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Listas nativas con fondo oscuro */
+select option,
+select optgroup {
+  background: var(--ub-color-surface);
+  color: #fff;
+}
+
+/* Selector de torneo */
+.ub-select {
+  position: relative;
+  width: min(100%, 320px);
+}
+
+.ub-select__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 16px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ub-select__button:hover:not(:disabled),
+.ub-select__button[aria-expanded='true'] {
+  border-color: var(--ub-color-primary);
+}
+
+.ub-select__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ub-select__text small {
+  color: var(--ub-color-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ub-select__text strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ub-select__arrow {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-right: 2px solid var(--ub-color-primary);
+  border-bottom: 2px solid var(--ub-color-primary);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+
+.ub-select__arrow.is-open {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.ub-select__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 50;
+  max-height: 290px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-surface);
+  box-shadow: var(--ub-shadow-modal);
+  list-style: none;
+}
+
+.ub-select__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--ub-radius-sm);
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ub-select__option strong {
+  font-size: 13px;
+}
+
+.ub-select__option small {
+  color: var(--ub-color-muted);
+  font-size: 11px;
+}
+
+.ub-select__option:hover {
+  background: var(--ub-color-background);
+}
+
+.ub-select__option.is-selected {
+  background: rgba(101, 197, 86, 0.16);
+}
+
+.ub-select__option.is-selected strong {
+  color: var(--ub-color-primary);
+}
+
+/* Pestañas compactas */
+.ub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ub-tab {
+  padding: 7px 14px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ub-color-text-secondary);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ub-tab:hover {
+  border-color: var(--ub-color-primary);
+  color: #fff;
+}
+
+.ub-tab.is-active {
+  border-color: var(--ub-color-primary);
+  background: var(--ub-color-primary);
+  color: var(--ub-color-background);
+}
+
+.ub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ub-toolbar .ub-toolbar__search {
+  width: min(100%, 320px);
+}
+
+.ub-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--ub-color-primary);
+  border-radius: 999px;
+  color: var(--ub-color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ub-badge--danger {
+  border-color: var(--ub-color-danger);
+  color: #f87171;
+}
+
+/* Estadísticas del jugador */
+.ub-player {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ub-player__main {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+}
+
+.ub-player__ring {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ub-color-primary) var(--valor), #3d463c 0);
+}
+
+.ub-player__ring > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--ub-color-surface);
+}
+
+.ub-player__ring strong {
+  color: #fff;
+  font-size: 22px;
+}
+
+.ub-player__ring span {
+  color: var(--ub-color-muted);
+  font-size: 11px;
+}
+
+.ub-player__bars {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ub-player__bar {
+  display: grid;
+  grid-template-columns: 74px 1fr 24px;
+  align-items: center;
+  gap: 10px;
+  color: var(--ub-color-text-secondary);
+  font-size: 12px;
+}
+
+.ub-player__bar > div {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #3d463c;
+}
+
+.ub-player__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.ub-player__bar .is-win { background: var(--ub-color-primary); }
+.ub-player__bar .is-draw { background: #facc15; }
+.ub-player__bar .is-loss { background: #ef4444; }
+
+.ub-player__bar strong {
+  color: #fff;
+  text-align: right;
+}
+
+.ub-player__cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+}
+
+.ub-player__cells > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+}
+
+.ub-player__cells strong {
+  color: var(--ub-color-primary);
+  font-size: 22px;
+}
+
+.ub-player__cells .is-yellow strong { color: #facc15; }
+.ub-player__cells .is-red strong { color: #f87171; }
+
+.ub-player__cells span {
+  color: var(--ub-color-text-secondary);
+  font-size: 11px;
+}
+
+/* Mis partidos */
+.ub-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ub-matches h3 {
+  margin: 6px 0 0;
+  color: var(--ub-color-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.ub-match {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-md);
+  background: var(--ub-color-background);
+}
+
+.ub-match__top,
+.ub-match__info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  color: var(--ub-color-text-secondary);
+  font-size: 12px;
+}
+
+.ub-match__top strong {
+  color: var(--ub-color-primary);
+}
+
+.ub-match__top .is-off {
+  color: #f87171;
+}
+
+.ub-match__teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  color: #fff;
+  font-size: 17px;
+}
+
+.ub-match__teams b:last-child {
+  text-align: right;
+}
+
+.ub-match__teams span {
+  color: var(--ub-color-muted);
+  font-size: 12px;
+}
+
+.ub-match__teams .is-mine {
+  color: var(--ub-color-primary);
+}
+
+.ub-match__info span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.ub-match-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: var(--ub-radius-sm);
+  color: #fff;
+  font-size: 13px;
+}
+
+.ub-match-row b {
+  color: var(--ub-color-primary);
+}
+
+.ub-match-row small {
+  color: var(--ub-color-muted);
+}
+
+@media (max-width: 520px) {
+  .ub-player__main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ub-player__ring {
+    align-self: center;
   }
 }

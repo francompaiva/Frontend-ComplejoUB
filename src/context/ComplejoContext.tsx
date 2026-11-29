@@ -74,6 +74,7 @@ export interface CurrentUser {
   rol: string;
   token?: string;
   dni?: string | null;
+  telefono?: string | null;
   inasistencias?: number;
   estado_cuenta?: string;
   suspension_hasta?: string | null;
@@ -176,7 +177,11 @@ export interface ComplejoContextType {
     time: string,
   ) => Promise<{ success: boolean; error?: string }>;
   markAbsence: (bookingId: string) => Promise<{ suspended: boolean }>;
-  confirmarAsistencia: (bookingId: string) => Promise<void>;
+  confirmarAsistencia: (
+    bookingId: string,
+    saldoCobrado: boolean,
+  ) => Promise<void>;
+  registrarSaldo: (bookingId: string) => Promise<void>;
   markNotificationRead: (notifId: string) => void;
   markAllNotificationsRead: () => void;
 }
@@ -262,7 +267,7 @@ function mapTorneoFromApi(t: any): Tournament {
       : fechaFin && hoy > fechaFin
         ? "Finalizado"
         : fechaInicio && hoy >= fechaInicio
-          ? "En curso"
+          ? "Inscripciones cerradas"
           : estadoOriginal;
 
   let formattedDates = "Fechas a confirmar";
@@ -413,6 +418,7 @@ function mapReservaFromApi(r: any): BookingItem {
     clientName: r.usuario_nombre || "Cliente",
     clientEmail: r.usuario_email || "",
     rawStatus: r.estado,
+    saldoAbonado: Boolean(Number(r.saldo_abonado ?? 0)),
     asistencia_confirmada:
       r.asistencia_confirmada !== undefined && r.asistencia_confirmada !== null
         ? Boolean(r.asistencia_confirmada)
@@ -919,7 +925,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     if (isUserBanned) {
       const msg =
         "Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No puedes realizar nuevas reservas.";
-      alert(msg);
       throw new Error(msg);
     }
 
@@ -1357,7 +1362,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
           !Number.isInteger(card.equipoId)
         ) {
           throw new Error(
-            `Falta identificar en MySQL al jugador ${card.player}. Volvé a seleccionarlo.`,
+            `No se pudo identificar al jugador ${card.player}. Volvé a seleccionarlo.`,
           );
         }
         return {
@@ -1442,8 +1447,16 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
     return { suspended: Boolean(res.cuentaSuspendida) };
   };
 
-  const confirmarAsistencia = async (bookingId: string): Promise<void> => {
-    await reservasApi.confirmarAsistencia(Number(bookingId));
+  const confirmarAsistencia = async (
+    bookingId: string,
+    saldoCobrado: boolean,
+  ): Promise<void> => {
+    await reservasApi.confirmarAsistencia(Number(bookingId), saldoCobrado);
+    await recargar();
+  };
+
+  const registrarSaldo = async (bookingId: string): Promise<void> => {
+    await reservasApi.registrarSaldo(Number(bookingId));
     await recargar();
   };
 
@@ -1513,6 +1526,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         assignMatchSchedule,
         markAbsence,
         confirmarAsistencia,
+        registrarSaldo,
         markNotificationRead,
         markAllNotificationsRead,
       }}

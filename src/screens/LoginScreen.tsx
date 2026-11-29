@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import './LoginScreen.css';
 import { type UserRole, useComplejo } from '../context/ComplejoContext';
 import { authApi } from '../api/endpoints';
+import RecuperarClave from '../components/RecuperarClave';
 import { apiClient } from '../api/client';
 import {
   IconMail,
@@ -19,6 +20,7 @@ export interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const { setCurrentUser } = useComplejo();
+  const [recuperando, setRecuperando] = useState(false);
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
 
   // Formulario Login
@@ -350,6 +352,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               </button>
             </form>
           </div>
+        ) : recuperando ? (
+          <RecuperarClave emailInicial={loginEmail} onVolver={() => setRecuperando(false)} />
         ) : (
           <>
             {/* Tab Switcher: Iniciar Sesión / Registrarse */}
@@ -449,7 +453,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   {loadingLogin ? (
                     <>
                       <div className="size-4 border-2 border-[#293827] border-t-transparent rounded-full animate-spin" />
-                      <span>Validando credenciales en base de datos...</span>
+                      <span>Validando credenciales...</span>
                     </>
                   ) : (
                     <>
@@ -457,6 +461,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                       <span>Ingresar </span>
                     </>
                   )}
+                </button>
+                <button type="button" className="ub-link" onClick={() => setRecuperando(true)}>
+                  ¿Olvidaste tu contraseña?
                 </button>
               </form>
             )}

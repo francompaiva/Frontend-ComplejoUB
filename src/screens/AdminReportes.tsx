@@ -60,7 +60,8 @@ export const AdminReportes: React.FC = () => {
             {dinero(reporte?.volumenTotal)}
           </strong>
           <span className="reportes-kpi__detail">
-            Incluye saldo restante en complejo
+            Saldos cobrados en el complejo:{" "}
+            {dinero(reporte?.saldosCobrados)}
           </span>
         </article>
 

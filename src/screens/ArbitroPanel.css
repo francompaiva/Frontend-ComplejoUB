@@ -785,3 +785,12 @@
 .arb-finalize-note strong {
   color: #65c556;
 }
+
+/* El marcador usa el contador compartido: se anulan medidas heredadas del campo anterior. */
+.arb-score-panel__team .ub-counter input {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}

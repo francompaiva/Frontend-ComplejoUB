@@ -152,3 +152,12 @@ export function formatDateSpanish(dateStr: string): string {
   }
 }
 
+/** '2026-12-19' -> '19/12/2026' */
+export const fechaCorta = (fecha: string): string =>
+  /^\d{4}-\d{2}-\d{2}/.test(fecha) ? fecha.slice(0, 10).split('-').reverse().join('/') : fecha;
+
+/** '2026-12-19' -> 'sábado 19 de diciembre' */
+export const fechaLarga = (fecha: string): string => {
+  const [a, m, d] = fecha.slice(0, 10).split('-').map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+};

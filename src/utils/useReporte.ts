@@ -6,6 +6,7 @@ export interface ReporteGeneral {
   reservasVigentes: number;
   reservasCanceladas: number;
   ingresosSenas: number;
+  saldosCobrados: number;
   volumenTotal: number;
   ingresosInscripciones: number;
   torneosActivos: number;

@@ -5,13 +5,16 @@ import './styles/variables.css'
 import './styles/components.css'
 import App from './App.tsx'
 import ThemeProvider from './components/ThemeProvider'
+import DialogoProvider from './components/DialogoProvider'
 import ErrorBoundary from './components/ErrorBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <App />
+        <DialogoProvider>
+          <App />
+        </DialogoProvider>
       </ThemeProvider>
     </ErrorBoundary>
   </StrictMode>,

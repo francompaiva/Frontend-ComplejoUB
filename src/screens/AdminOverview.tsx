@@ -1,16 +1,15 @@
 import React from "react";
 import { useComplejo } from "../context/ComplejoContext";
+import { fechaCorta } from "../utils/dateUtils";
 import { useReporte } from "../utils/useReporte";
 import "./AdminOverview.css";
 
 export interface AdminOverviewProps {
   onNavigate: (section: string) => void;
-  onOpenInscripcion: () => void;
 }
 
 export const AdminOverview: React.FC<AdminOverviewProps> = ({
   onNavigate,
-  onOpenInscripcion,
 }) => {
   const { courts, tournaments, bookings, auditLogs, fixtures } = useComplejo();
 
@@ -67,13 +66,6 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           >
             Configurar canchas
           </button>
-          <button
-            type="button"
-            className="overview-button overview-button--primary"
-            onClick={onOpenInscripcion}
-          >
-            + Inscribir equipo
-          </button>
         </div>
       </header>
 
@@ -127,7 +119,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                   </div>
                   <div className="overview-match__aside">
                     <span className="overview-match__status">{f.status}</span>
-                    <time>{f.date}</time>
+                    <time>{fechaCorta(f.date)}</time>
                   </div>
                 </article>
               ))

@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+import { fechaCorta } from '../utils/dateUtils';
 import './ListaEsperaModal.css';
 
 export interface ListaEsperaModalProps {
@@ -94,7 +95,7 @@ const handleDone = () => {
               </div>
               <div className="espera-modal__detail">
                 <span className="espera-modal__muted">Horario seleccionado:</span>
-                <span className="espera-modal__accent">{date} • {time}</span>
+                <span className="espera-modal__accent">{fechaCorta(date)} · {time}</span>
               </div>
               <div className="espera-modal__detail">
                 <span className="espera-modal__muted">Estado actual:</span>

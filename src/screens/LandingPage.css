@@ -845,3 +845,17 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.lp-tournament-card {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .lp-tournament-topline {
+    flex-wrap: wrap;
+  }
+
+  .lp-tournament-name {
+    overflow-wrap: anywhere;
+  }
+}

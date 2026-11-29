@@ -431,6 +431,10 @@
 .inscripcion-modal__actions {
   display: flex;
   gap: 14px;
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  flex-shrink: 0;
   margin: 8px -24px -24px;
   padding: 16px 24px;
   background: var(--ub-color-background);

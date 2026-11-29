@@ -11,6 +11,7 @@ import {
   IconEye,
   IconEyeOff,
 } from "../components/Icons";
+import { useDialogo } from "../components/dialogoContext";
 import { createPortal } from "react-dom";
 
 interface AdminUser {
@@ -29,6 +30,7 @@ interface AdminResponse {
 }
 
 export const AdminGestionUsuarios: React.FC = () => {
+  const { preguntar } = useDialogo();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -178,13 +180,13 @@ export const AdminGestionUsuarios: React.FC = () => {
   };
 
   const handleRevoke = async (id: number, nombre: string, rol: string) => {
-    if (
-      !window.confirm(
-        `¿Estás seguro de que deseas revocar los permisos de ${rol} a ${nombre}? Pasará a tener rol Cliente regular.`,
-      )
-    ) {
-      return;
-    }
+    const respuesta = await preguntar({
+      titulo: "Revocar permisos",
+      mensaje: `${nombre} dejará de ser ${rol === "Arbitro" ? "árbitro" : "administrador"} y pasará a ser cliente.`,
+      confirmar: "Revocar",
+      peligro: true,
+    });
+    if (!respuesta) return;
     setRevokingId(id);
     setErrorMsg(null);
     try {
@@ -303,7 +305,7 @@ export const AdminGestionUsuarios: React.FC = () => {
           <div className="gestion-metric__copy">
             <span>Superadministrador titular</span>
             <strong className="gestion-metric__email">
-              admin@complejoub.com
+              {users.find((u) => u.rol === "Superadministrador")?.email ?? "—"}
             </strong>
           </div>
         </div>
@@ -352,7 +354,7 @@ export const AdminGestionUsuarios: React.FC = () => {
             )}
             {activeTab === "admin"
               ? "Nómina de cuentas administrativas"
-              : "Cuerpo arbitral oficial AFA / Complejo UB"}
+              : "Cuerpo arbitral del complejo"}
           </h2>
           <span>Total: {displayedList.length} cuentas con credenciales</span>
         </div>

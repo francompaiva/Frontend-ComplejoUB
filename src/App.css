@@ -250,3 +250,49 @@
     transition: none;
   }
 }
+
+.app-header__actions {
+  gap: 8px;
+}
+
+.app-header__account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ub-color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.app-header__account:hover {
+  border-color: var(--ub-color-primary);
+  color: var(--ub-color-primary);
+}
+
+/* Con todas las secciones del superadministrador, el menú entra en una sola línea. */
+@media (min-width: 1101px) and (max-width: 1560px) {
+  .app-header {
+    gap: 12px;
+    padding-inline: 14px;
+  }
+
+  .app-header__nav {
+    gap: 5px;
+  }
+
+  .app-header__nav-button {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1390px) {
+  .app-header__logout-label,
+  .app-header__brand-name {
+    display: none;
+  }
+}

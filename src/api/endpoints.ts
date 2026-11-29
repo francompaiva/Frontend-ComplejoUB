@@ -16,6 +16,14 @@ export const authApi = {
   reenviarCodigo: (email: string) =>
     apiClient.post("/auth/reenviar-codigo", { email }),
   getMe: () => apiClient.get("/auth/me"),
+  solicitarRecuperacion: (email: string) =>
+    apiClient.post("/auth/recuperar", { email }),
+  restablecerContrasena: (email: string, codigo: string, contrasena: string) =>
+    apiClient.post("/auth/restablecer", { email, codigo, contrasena }),
+  cambiarContrasena: (actual: string, nueva: string) =>
+    apiClient.put("/auth/contrasena", { actual, nueva }),
+  actualizarPerfil: (data: { nombre: string; telefono: string }) =>
+    apiClient.put("/auth/perfil", data),
   actualizarDni: (dni: string) => apiClient.put("/auth/dni", { dni }),
 };
 
@@ -45,8 +53,9 @@ export const reservasApi = {
     apiClient.post(`/reservas/${id}/cancelar`, { motivo }),
   registrarInasistencia: (id: number) =>
     apiClient.put(`/reservas/${id}/inasistencia`),
-  confirmarAsistencia: (id: number) =>
-    apiClient.put(`/reservas/${id}/asistencia`),
+  confirmarAsistencia: (id: number, saldoCobrado: boolean) =>
+    apiClient.put(`/reservas/${id}/asistencia`, { saldoCobrado }),
+  registrarSaldo: (id: number) => apiClient.put(`/reservas/${id}/saldo`),
 };
 
 export const torneosApi = {
@@ -83,6 +92,9 @@ export const equiposApi = {
   penalizar: (id: number, puntos: number, motivo: string) =>
     apiClient.put(`/equipos/${id}/penalizacion`, { puntos, motivo }),
   retirar: (id: number) => apiClient.delete(`/equipos/${id}`),
+  getMisPartidos: () => apiClient.get("/equipos/mis-partidos"),
+  quitarJugador: (id: number, jugadorId: number) =>
+    apiClient.delete(`/equipos/${id}/jugadores/${jugadorId}`),
   getMisEstadisticas: () => apiClient.get("/equipos/mis-estadisticas"),
   getMisEquipos: () => apiClient.get("/equipos/mis-equipos"),
   buscarJugadorPorDni: (dni: string) =>
@@ -120,6 +132,7 @@ export const partidosApi = {
     const qs = params.toString();
     return apiClient.get("/partidos" + (qs ? `?${qs}` : ""));
   },
+  getById: (id: number) => apiClient.get(`/partidos/${id}`),
   getMisPartidosArbitro: () => apiClient.get("/partidos/arbitro/mis-partidos"),
   registrarResultado: (
     id: number,
@@ -156,6 +169,7 @@ export const notificacionesApi = {
 
 export const sancionesApi = {
   getAll: () => apiClient.get("/sanciones"),
+  anular: (id: number) => apiClient.delete(`/sanciones/${id}`),
   create: (data: {
     usuarioId: number;
     partidoId?: number;
@@ -171,6 +185,9 @@ export const reportesApi = {
 };
 
 export const adminApi = {
+  getClientes: () => apiClient.get("/admin/clientes"),
+  levantarSuspension: (id: number) =>
+    apiClient.put(`/admin/clientes/${id}/levantar-suspension`),
   getAdministradores: () => apiClient.get("/admin/administradores"),
   promoverUsuario: (email: string, rol?: string) =>
     apiClient.post("/admin/promover", { email, rol }),

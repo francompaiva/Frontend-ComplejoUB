@@ -489,7 +489,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
 
               {inscribibles.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.sport}) • 🟢 ABIERTO • Inscripción: ${t.entryFee.toLocaleString('es-AR')}
+                  {t.name} ({t.sport}) · Inscripción: ${t.entryFee.toLocaleString('es-AR')}
                 </option>
               ))}
             </select>

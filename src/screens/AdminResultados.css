@@ -82,13 +82,14 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  align-items: flex-end;
-  gap: 6px;
-  min-width: 164px;
-  padding: 16px 20px;
-  border: 1px solid #40543b;
+  align-items: center;
+  gap: 4px;
+  min-width: 230px;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--resultados-border);
   border-radius: 14px;
-  background: #141b13;
+  background: var(--resultados-bg);
+  text-align: center;
 }
 .resultados-counter > span {
   color: var(--resultados-muted);
@@ -97,15 +98,38 @@
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
-.resultados-counter strong {
+.resultados-counter > strong {
   color: var(--resultados-primary);
-  font-size: 25px;
+  font-size: 38px;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.1;
 }
-.resultados-counter small {
-  font-size: 12px;
-  font-weight: 600;
+.resultados-counter__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--resultados-border);
+}
+.resultados-counter__split > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.resultados-counter__split > div + div {
+  border-left: 1px solid var(--resultados-border);
+}
+.resultados-counter__split b {
+  color: #fbbf24;
+  font-size: 18px;
+}
+.resultados-counter__split .is-played b {
+  color: var(--resultados-primary);
+}
+.resultados-counter__split small {
+  color: var(--resultados-muted);
+  font-size: 11px;
 }
 
 /* Filtros y búsqueda */
@@ -544,9 +568,8 @@
     padding: 23px;
   }
   .resultados-counter {
-    align-items: flex-start;
     min-width: 0;
-    width: fit-content;
+    width: 100%;
   }
   .resultados-scoreboard {
     grid-template-columns: 1fr;

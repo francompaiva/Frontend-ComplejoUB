@@ -19,6 +19,7 @@ import AdminResultados from "./screens/AdminResultados";
 import AdminReportes from "./screens/AdminReportes";
 import AdminAuditoria from "./screens/AdminAuditoria";
 import { AdminGestionUsuarios } from "./screens/AdminGestionUsuarios";
+import AdminClientes from "./screens/AdminClientes";
 import AdminLayout from "./screens/AdminLayout";
 import ConfirmacionPagoModal, {
   type BookingSlotInfo,
@@ -32,8 +33,11 @@ import {
   IconCrown,
   IconWhistle,
   IconLogout,
+  IconUsers,
 } from "./components/Icons";
 import "./App.css";
+import MiCuentaModal from "./components/MiCuentaModal";
+import { useDialogo } from "./components/dialogoContext";
 import SiteFooter from "./components/SiteFooter";
 
 export type ScreenId =
@@ -49,6 +53,7 @@ export type ScreenId =
   | "admin-resultados"
   | "admin-reportes"
   | "admin-auditoria"
+  | "admin-clientes"
   | "admin-usuarios";
 
 interface AccountConfig {
@@ -84,7 +89,7 @@ const ACCOUNTS: Record<UserRole, AccountConfig> = {
   arbitro: {
     role: "arbitro",
     name: "Árbitro",
-    title: "Árbitro Oficial AFA/UB",
+    title: "Árbitro del Complejo",
     badge: "Árbitro",
     iconNode: <IconWhistle size={18} className="text-yellow-400" />,
     primaryScreen: "arbitro",
@@ -113,6 +118,7 @@ const ACCOUNTS: Record<UserRole, AccountConfig> = {
       "admin-resultados",
       "admin-reportes",
       "admin-auditoria",
+      "admin-clientes",
       "landing",
       "mis-torneos",
       "arbitro",
@@ -129,7 +135,7 @@ const ACCOUNTS: Record<UserRole, AccountConfig> = {
   superadmin: {
     role: "superadmin",
     name: "Superadministrador",
-    title: "Superadmin Cátedra UB",
+    title: "Superadministrador",
     badge: "Superadmin",
     iconNode: <IconCrown size={18} className="text-yellow-400" />,
     primaryScreen: "admin-agenda",
@@ -141,6 +147,7 @@ const ACCOUNTS: Record<UserRole, AccountConfig> = {
       "admin-resultados",
       "admin-reportes",
       "admin-auditoria",
+      "admin-clientes",
       "admin-usuarios",
       "landing",
       "mis-torneos",
@@ -194,6 +201,8 @@ const AppContent: React.FC = () => {
     return ACCOUNTS[userRole].primaryScreen;
   });
   const [adminSection, setAdminSection] = useState<string>("agenda");
+  const { avisar } = useDialogo();
+  const [isCuentaOpen, setIsCuentaOpen] = useState(false);
   const [isInscripcionOpen, setIsInscripcionOpen] = useState(false);
   const [selectedTourneyIdForModal, setSelectedTourneyIdForModal] = useState<
     string | undefined
@@ -309,7 +318,7 @@ const AppContent: React.FC = () => {
     }
 
     if (!apiClient.getToken() || !usuarioAutenticado?.id) {
-      alert("No se pudo verificar el inicio de sesión. Intentá nuevamente.");
+      void avisar("No se pudo verificar el inicio de sesión", "Intentá nuevamente.");
       return;
     }
 
@@ -342,14 +351,16 @@ const AppContent: React.FC = () => {
     else if (section === "torneo") setCurrentScreen("admin-torneo");
     else if (section === "resultados") setCurrentScreen("admin-resultados");
     else if (section === "reportes") setCurrentScreen("admin-reportes");
+    else if (section === "clientes") setCurrentScreen("admin-clientes");
     else if (section === "auditoria") setCurrentScreen("admin-auditoria");
     else if (section === "usuarios") setCurrentScreen("admin-usuarios");
   };
 
   const handleOpenPago = (slotData: BookingSlotInfo) => {
     if (isUserBanned) {
-      alert(
-        "Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No puedes realizar reservas.",
+      void avisar(
+        "Cuenta suspendida",
+        "No podés realizar reservas por acumulación de inasistencias.",
       );
       return;
     }
@@ -547,6 +558,17 @@ const AppContent: React.FC = () => {
                   <span>Auditoría</span>
                 </button>
 
+                <button
+                  type="button"
+                  className={`app-header__nav-button ${currentScreen === "admin-clientes" ? "is-active" : ""}`}
+                  onClick={() => handleAdminNavigate("clientes")}
+                  aria-current={
+                    currentScreen === "admin-clientes" ? "page" : undefined
+                  }
+                >
+                  <span>Clientes</span>
+                </button>
+
                 {userRole === "superadmin" && (
                   <button
                     type="button"
@@ -577,6 +599,17 @@ const AppContent: React.FC = () => {
         )}
 
         <div className="app-header__actions">
+          {currentScreen !== "login" && (
+            <button
+              type="button"
+              className="app-header__account"
+              onClick={() => setIsCuentaOpen(true)}
+              title="Mi cuenta"
+              aria-label="Mi cuenta"
+            >
+              <IconUsers size={16} />
+            </button>
+          )}
           {currentScreen !== "login" && (
             <button
               type="button"
@@ -638,10 +671,7 @@ const AppContent: React.FC = () => {
               activeSection={adminSection}
               onNavigate={handleAdminNavigate}
             >
-              <AdminOverview
-                onNavigate={handleAdminNavigate}
-                onOpenInscripcion={handleOpenInscripcion}
-              />
+              <AdminOverview onNavigate={handleAdminNavigate} />
             </AdminLayout>
           )}
 
@@ -659,7 +689,7 @@ const AppContent: React.FC = () => {
               activeSection={adminSection}
               onNavigate={handleAdminNavigate}
             >
-              <AdminTorneo onOpenInscripcion={handleOpenInscripcion} />
+              <AdminTorneo />
             </AdminLayout>
           )}
 
@@ -690,6 +720,15 @@ const AppContent: React.FC = () => {
             </AdminLayout>
           )}
 
+          {currentScreen === "admin-clientes" && (
+            <AdminLayout
+              activeSection={adminSection}
+              onNavigate={handleAdminNavigate}
+            >
+              <AdminClientes />
+            </AdminLayout>
+          )}
+
           {currentScreen === "admin-usuarios" && (
             <AdminLayout
               activeSection={adminSection}
@@ -710,6 +749,9 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Global Modals */}
+      {isCuentaOpen && currentUser && (
+        <MiCuentaModal onClose={() => setIsCuentaOpen(false)} />
+      )}
       <InscripcionTorneoModal
         isOpen={isInscripcionOpen}
         tournamentId={selectedTourneyIdForModal}

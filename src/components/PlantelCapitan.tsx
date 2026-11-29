@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useComplejo, type UserTeamParticipation } from '../context/ComplejoContext';
+import { useDialogo } from './dialogoContext';
+import { esDeporteDeSets } from '../utils/deportes';
 import { equiposApi } from '../api/endpoints';
 
 const ESTADO = { ACEPTADA: 'Confirmado', PENDIENTE: 'Pendiente', RECHAZADA: 'Rechazó' } as const;
@@ -13,6 +15,8 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: 'success' | 'error' } | null>(null);
 
+  const { preguntar } = useDialogo();
+  const sinDorsal = esDeporteDeSets(equipo.sport);
   const plantel = equipo.squad ?? [];
   const confirmados = plantel.filter((j) => j.invitation === 'ACEPTADA').length;
   const activos = plantel.filter((j) => j.invitation !== 'RECHAZADA').length;
@@ -39,6 +43,40 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
     }
   };
 
+  const accion = async (ejecutar: () => Promise<unknown>, exito: string) => {
+    setEnviando(true);
+    setMensaje(null);
+    try {
+      await ejecutar();
+      setMensaje({ texto: exito, tipo: 'success' });
+      await refreshAllData();
+    } catch (err: any) {
+      setMensaje({ texto: err?.message || 'No se pudo completar la operación.', tipo: 'error' });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const quitar = async (id: number, nombre: string, pendiente: boolean) => {
+    const r = await preguntar({
+      titulo: pendiente ? 'Anular invitación' : 'Quitar jugador',
+      mensaje: `${nombre} ${pendiente ? 'ya no podrá aceptar la invitación' : 'dejará de integrar el plantel'}. Se le avisará.`,
+      confirmar: pendiente ? 'Anular invitación' : 'Quitar jugador',
+      peligro: true,
+    });
+    if (r) await accion(() => equiposApi.quitarJugador(Number(equipo.teamId), id), 'Plantel actualizado.');
+  };
+
+  const darDeBaja = async () => {
+    const r = await preguntar({
+      titulo: `Dar de baja a ${equipo.teamName}`,
+      mensaje: 'El equipo sale del torneo, se avisa a los jugadores y se reintegra la inscripción.',
+      confirmar: 'Dar de baja',
+      peligro: true,
+    });
+    if (r) await accion(() => equiposApi.retirar(Number(equipo.teamId)), 'El equipo fue dado de baja.');
+  };
+
   return (
     <div className="ub-squad">
       <button type="button" className="mr-text-btn" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
@@ -53,11 +91,16 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
                 <span>
                   {j.name}
                   {j.isCaptain ? ' (Capitán)' : ''}
-                  {j.dorsal ? ` · #${j.dorsal}` : ''}
+                  {j.dorsal && !sinDorsal ? ` · #${j.dorsal}` : ''}
                 </span>
                 <span className={`ub-squad__state ub-squad__state--${j.invitation.toLowerCase()}`}>
                   {ESTADO[j.invitation]}
                 </span>
+                {equipo.canEdit && !j.isCaptain && (
+                  <button type="button" className="ub-inline-remove" disabled={enviando}
+                    aria-label={`Quitar a ${j.name}`} title="Quitar del plantel"
+                    onClick={() => void quitar(j.id, j.name, j.invitation === 'PENDIENTE')}>✕</button>
+                )}
               </li>
             ))}
           </ul>
@@ -76,6 +119,7 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
                 value={dni}
                 onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
               />
+              {!sinDorsal && (
               <input
                 className="ub-input ub-squad__dorsal"
                 type="text"
@@ -86,12 +130,18 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
                 value={dorsal}
                 onChange={(e) => setDorsal(e.target.value.replace(/\D/g, ''))}
               />
+              )}
               <button type="submit" className="mr-primary-btn" disabled={enviando || dni.length < 7}>
                 {enviando ? 'Enviando...' : 'Invitar'}
               </button>
             </form>
           )}
-          {equipo.canEdit && completo && <p>El plantel alcanzó el máximo de {equipo.maxPlayers} jugadores.</p>}
+          {equipo.canEdit && completo && <p>El plantel está completo ({equipo.maxPlayers} {equipo.maxPlayers === 1 ? 'jugador' : 'jugadores'}).</p>}
+          {equipo.canEdit && (
+            <button type="button" className="ub-chip-button ub-chip-button--danger" disabled={enviando} onClick={() => void darDeBaja()}>
+              Dar de baja el equipo
+            </button>
+          )}
           {mensaje && (
             <p className={`mr-message mr-message--${mensaje.tipo}`} role="status">{mensaje.texto}</p>
           )}

@@ -271,7 +271,7 @@ export const TorneoDetalleModal: React.FC<TorneoDetalleModalProps> = ({
             {onInscribir &&
               torneo.status === 'Inscripciones abiertas' &&
               !isCupoLleno &&
-              userRole !== 'arbitro' && (
+              userRole === 'cliente' && (
                 <button
                   type="button"
                   onClick={() => {

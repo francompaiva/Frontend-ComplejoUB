@@ -2,8 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useComplejo, mapPartidoFromApi } from "../context/ComplejoContext";
 import { partidosApi, equiposApi, authApi } from "../api/endpoints";
 import type { FixtureMatch } from "../data/mockData";
-import { estadoVisiblePartido as estadoVisible, partidoComenzado, partidoPendiente } from "../utils/partidos";
+import { estadoVisiblePartido as estadoVisible, partidoTerminado, partidoPendiente } from "../utils/partidos";
 import { errorMarcador, esDeporteDeSets, unidadMarcador } from "../utils/deportes";
+import Contador from "../components/Contador";
+import GoleadoresEditor from "../components/GoleadoresEditor";
+import { fechaCorta } from "../utils/dateUtils";
 import "./ArbitroPanel.css";
 import type { CurrentUser } from "../context/ComplejoContext";
 
@@ -165,7 +168,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
   const [goles, setGoles] = useState<Record<number, number>>({});
   const porSets = esDeporteDeSets(selectedMatch?.sport);
   const unidad = unidadMarcador(selectedMatch?.sport);
-  const comenzo = selectedMatch ? partidoComenzado(selectedMatch) : false;
+  const comenzo = selectedMatch ? partidoTerminado(selectedMatch) : false;
   const golesAsignados = (lado: "home" | "away") =>
     jugadoresPorEquipo[lado].reduce((acc, j) => acc + (goles[j.id] ?? 0), 0);
 
@@ -293,6 +296,19 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
       (j) => String(j.id) === cardPlayer,
     );
     if (!selectedMatch || !jugador || !minuteValid) return;
+
+    // Reglamento: hasta dos amarillas y una roja por jugador
+    const suyas = (lista: TarjetaAmarilla[]) =>
+      lista.filter((t) => t.jugadorId === jugador.id).length;
+    if (
+      cardType === "amarilla" ? suyas(yellowCards) >= 2 : suyas(redCards) >= 1
+    ) {
+      setSaveError(
+        `${jugador.nombre} ya tiene ${cardType === "amarilla" ? "dos amarillas" : "una roja"} en este partido.`,
+      );
+      return;
+    }
+    setSaveError("");
 
     const datos = {
       team:
@@ -491,7 +507,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                     <div className="arb-match-card__bottom">
                       <span>{m.court}</span>
                       <span>
-                        {m.date} · {m.time}
+                        {fechaCorta(m.date)} · {m.time}
                       </span>
                     </div>
                   </button>
@@ -519,7 +535,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                       Cancha: <strong>{selectedMatch.court}</strong>
                     </span>
                     <span>
-                      Fecha: <strong>{selectedMatch.date}</strong>
+                      Fecha: <strong>{fechaCorta(selectedMatch.date)}</strong>
                     </span>
                     <span>
                       Hora: <strong>{selectedMatch.time}</strong>
@@ -537,41 +553,31 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                       Marcador oficial{porSets ? " (sets ganados)" : ""}
                     </h3>
                     <div className="arb-score-panel__teams">
-                      <label className="arb-score-panel__team">
+                      <div className="arb-score-panel__team">
                         <span title={selectedMatch.homeTeam}>
                           {selectedMatch.homeTeam}
                         </span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={99}
-                          value={homeScore}
-                          onChange={(e) =>
-                            setHomeScore(
-                              Math.max(0, parseInt(e.target.value, 10) || 0),
-                            )
-                          }
-                          aria-label={`${unidad} de ${selectedMatch.homeTeam}`}
+                        <Contador
+                          grande
+                          valor={homeScore}
+                          max={porSets ? 2 : 99}
+                          onCambio={setHomeScore}
+                          etiqueta={`${unidad} de ${selectedMatch.homeTeam}`}
                         />
-                      </label>
+                      </div>
                       <span className="arb-score-panel__separator">:</span>
-                      <label className="arb-score-panel__team">
+                      <div className="arb-score-panel__team">
                         <span title={selectedMatch.awayTeam}>
                           {selectedMatch.awayTeam}
                         </span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={99}
-                          value={awayScore}
-                          onChange={(e) =>
-                            setAwayScore(
-                              Math.max(0, parseInt(e.target.value, 10) || 0),
-                            )
-                          }
-                          aria-label={`${unidad} de ${selectedMatch.awayTeam}`}
+                        <Contador
+                          grande
+                          valor={awayScore}
+                          max={porSets ? 2 : 99}
+                          onCambio={setAwayScore}
+                          etiqueta={`${unidad} de ${selectedMatch.awayTeam}`}
                         />
-                      </label>
+                      </div>
                     </div>
                   </div>
                   <p className="arb-finalize-note">
@@ -581,7 +587,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
 
                   {!comenzo && (
                     <p className="ub-form-error" role="status">
-                      El acta se habilita cuando comienza el partido.
+                      El acta se habilita cuando termina el partido.
                     </p>
                   )}
 
@@ -589,47 +595,26 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                     <div className="arb-discipline">
                       <div className="arb-discipline__heading">
                         <h3 className="arb-field-title">Goleadores</h3>
-                        <span>
-                          {golesAsignados("home")}/{homeScore} ·{" "}
-                          {golesAsignados("away")}/{awayScore} asignados
-                        </span>
+                        <span>Asigná cada gol del marcador</span>
                       </div>
-                      <div className="ub-scorers">
-                        {(["home", "away"] as const).map((lado) => (
-                          <div key={lado} className="ub-scorers__team">
-                            <strong>
-                              {lado === "home"
-                                ? selectedMatch.homeTeam
-                                : selectedMatch.awayTeam}
-                            </strong>
-                            {jugadoresPorEquipo[lado].map((j) => (
-                              <label key={j.id} className="ub-scorers__row">
-                                <span>{j.nombre}</span>
-                                <input
-                                  className="ub-input"
-                                  type="number"
-                                  min={0}
-                                  max={99}
-                                  value={goles[j.id] ?? 0}
-                                  onChange={(e) =>
-                                    setGoles((prev) => ({
-                                      ...prev,
-                                      [j.id]: Math.min(
-                                        99,
-                                        Math.max(
-                                          0,
-                                          parseInt(e.target.value, 10) || 0,
-                                        ),
-                                      ),
-                                    }))
-                                  }
-                                  aria-label={`Goles de ${j.nombre}`}
-                                />
-                              </label>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
+                      <GoleadoresEditor
+                        equipos={[
+                          {
+                            nombre: selectedMatch.homeTeam,
+                            goles: homeScore,
+                            jugadores: jugadoresPorEquipo.home,
+                          },
+                          {
+                            nombre: selectedMatch.awayTeam,
+                            goles: awayScore,
+                            jugadores: jugadoresPorEquipo.away,
+                          },
+                        ]}
+                        valores={goles}
+                        onCambio={(id, n) =>
+                          setGoles((prev) => ({ ...prev, [id]: n }))
+                        }
+                      />
                     </div>
                   )}
 
@@ -730,12 +715,14 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                         <label className="arb-add-card__minute">
                           <span>Minuto</span>
                           <input
-                            type="number"
-                            min={1}
-                            max={90}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
                             value={cardMinute}
                             placeholder="Ej. 25"
-                            onChange={(e) => setCardMinute(e.target.value)}
+                            onChange={(e) =>
+                              setCardMinute(e.target.value.replace(/\D/g, ""))
+                            }
                             aria-label="Minuto de la incidencia"
                           />
                         </label>

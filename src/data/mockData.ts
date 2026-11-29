@@ -28,6 +28,7 @@ export interface BookingItem {
   clientEmail: string;
   rawStatus?: string;
   asistencia_confirmada?: boolean | null;
+  saldoAbonado?: boolean;
 }
 
 export interface TournamentTeam {
@@ -44,7 +45,7 @@ export interface Tournament {
   id: string;
   name: string;
   sport: SportType;
-  status: 'Inscripciones abiertas' | 'En curso' | 'Finalizado' | 'Cancelado';
+  status: 'Inscripciones abiertas' | 'Inscripciones cerradas' | 'En curso' | 'Finalizado' | 'Cancelado';
   /** Estado guardado en la base, sin ajustes de visualización. */
   rawStatus?: string;
   minPlayers?: number;
@@ -132,8 +133,8 @@ export const SQUAD_LIMITS: Record<SportType, { min: number; max: number }> = {
   'Fútbol 5': { min: 5, max: 10 },
   'Fútbol 8': { min: 8, max: 14 },
   'Fútbol 11': { min: 11, max: 18 },
-  'Pádel': { min: 2, max: 4 },
-  'Tenis': { min: 1, max: 4 }
+  'Pádel': { min: 2, max: 2 },
+  'Tenis': { min: 1, max: 2 }
 };
 
 // PRECIOS FIJOS POR HORA POR DEPORTE

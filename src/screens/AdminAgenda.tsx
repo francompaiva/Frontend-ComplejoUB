@@ -18,7 +18,9 @@ import {
   getQuickDatesBuenosAires,
   formatDateSpanish,
   getDayOfWeekFromDateStr,
+  fechaCorta,
 } from "../utils/dateUtils";
+import { useDialogo } from "../components/dialogoContext";
 import { ALL_HOURS } from "../utils/horarios";
 
 export const AdminAgenda: React.FC = () => {
@@ -30,7 +32,10 @@ export const AdminAgenda: React.FC = () => {
     confirmarAsistencia,
     markAbsence,
     cancelBooking,
+    registrarSaldo,
   } = useComplejo();
+
+  const { preguntar } = useDialogo();
 
   // Fechas dinámicas de referencia sincronizadas con zona horaria de Argentina (UTC-3)
   const {
@@ -131,7 +136,7 @@ export const AdminAgenda: React.FC = () => {
     try {
       await refreshAllData(userRole);
       await cargarPartidosAgenda();
-      notify("Agenda sincronizada con MySQL exitosamente.", "success");
+      notify("Agenda actualizada.", "success");
     } catch (err: any) {
       notify("Error al sincronizar con el servidor.", "warn");
     } finally {
@@ -141,8 +146,16 @@ export const AdminAgenda: React.FC = () => {
 
   // Confirmar asistencia en MySQL
   const handleConfirmAttendance = async (booking: BookingItem) => {
+    const saldo = booking.remainingBalance.toLocaleString("es-AR");
+    const respuesta = await preguntar({
+      titulo: "Confirmar asistencia",
+      mensaje: `${booking.clientName} asistió a su turno de ${booking.time} en ${booking.courtName}.`,
+      casilla: `Se cobró el saldo del 70%: $${saldo}`,
+      confirmar: "Confirmar asistencia",
+    });
+    if (!respuesta) return;
     try {
-      await confirmarAsistencia(booking.id);
+      await confirmarAsistencia(booking.id, respuesta.casilla);
       notify(
         `Asistencia confirmada para ${booking.clientName}. Se resetean inasistencias consecutivas.`,
         "success",
@@ -157,6 +170,13 @@ export const AdminAgenda: React.FC = () => {
 
   // Registrar inasistencia en MySQL
   const handleMarkAbsent = async (booking: BookingItem) => {
+    const respuesta = await preguntar({
+      titulo: "Registrar inasistencia",
+      mensaje: `${booking.clientName} no asistió a su turno de ${booking.time}. A la tercera falta consecutiva la cuenta se suspende por dos semanas.`,
+      confirmar: "Registrar inasistencia",
+      peligro: true,
+    });
+    if (!respuesta) return;
     try {
       const { suspended } = await markAbsence(booking.id);
       notify(
@@ -177,15 +197,30 @@ export const AdminAgenda: React.FC = () => {
   const inicioReserva = (booking: BookingItem) =>
     Date.parse(`${booking.date}T${booking.time.slice(0, 5)}:00-03:00`);
 
+  const handleCobrarSaldo = async (booking: BookingItem) => {
+    const respuesta = await preguntar({
+      titulo: "Registrar cobro del saldo",
+      mensaje: `${booking.clientName} abonó $${booking.remainingBalance.toLocaleString("es-AR")} en el complejo.`,
+      confirmar: "Registrar cobro",
+    });
+    if (!respuesta) return;
+    try {
+      await registrarSaldo(booking.id);
+      notify("Saldo registrado como cobrado.", "success");
+    } catch (err: any) {
+      notify(`No se pudo registrar el saldo: ${err?.message || ""}`, "warn");
+    }
+  };
+
   // Cancelación de una reserva por la administración
   const handleCancelBooking = async (booking: BookingItem) => {
-    if (
-      !window.confirm(
-        `¿Cancelar la reserva de ${booking.clientName} en ${booking.courtName} (${booking.date}, ${booking.time})? Se le notificará al cliente.`,
-      )
-    ) {
-      return;
-    }
+    const respuesta = await preguntar({
+      titulo: "Cancelar reserva",
+      mensaje: `Reserva de ${booking.clientName} en ${booking.courtName}, ${fechaCorta(booking.date)} a las ${booking.time}. Al cancelarla el complejo, se le avisa al cliente y se le devuelve la seña.`,
+      confirmar: "Cancelar reserva",
+      peligro: true,
+    });
+    if (!respuesta) return;
     try {
       const { message } = await cancelBooking(booking.id);
       notify(message, "success");
@@ -592,6 +627,34 @@ export const AdminAgenda: React.FC = () => {
                                 {booking.depositPaid?.toLocaleString("es-AR") ??
                                   "—"}
                               </p>
+                              {slot.isAttended && (
+                                <div className="agenda-slot__actions">
+                                  {booking.saldoAbonado ? (
+                                    <p>Saldo cobrado</p>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="agenda-slot__action agenda-slot__action--present"
+                                      onClick={() => handleCobrarSaldo(booking)}
+                                    >
+                                      Cobrar saldo $
+                                      {booking.remainingBalance.toLocaleString(
+                                        "es-AR",
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                              {!slot.isAttended &&
+                                !slot.isAbsent &&
+                                inicioReserva(booking) <= Date.now() &&
+                                inicioReserva(booking) + 3600000 >
+                                  Date.now() && (
+                                  <p>
+                                    Turno en juego · la inasistencia se habilita
+                                    al terminar
+                                  </p>
+                                )}
                               {!slot.isAttended && !slot.isAbsent && (
                                 <div className="agenda-slot__actions">
                                   {inicioReserva(booking) > Date.now() && (

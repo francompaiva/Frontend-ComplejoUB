@@ -15,26 +15,27 @@ Aplicación web interactiva para la gestión integral de canchas, reservas, torn
 
 ## 👥 Perfiles y Accesos de Usuario
 
-El sistema cuenta con un selector de cuentas interactivo (`Cambiar Cuenta`) con permisos diferenciados:
+Cada cuenta ve únicamente las pantallas de su rol:
 
-1. **Cliente / Capitán (Juan Pérez):**
+1. **Cliente / Capitán:**
    * Visualización de disponibilidad de canchas y turnos (Fútbol 5, Fútbol 8, Fútbol 11, Pádel, Tenis).
    * Reserva inmediata con pago de seña del 30%.
    * Política de cancelación con reintegro automático con más de 24 horas de antelación.
    * Lista de espera automática ante turnos ocupados.
-   * Inscripción de equipos a torneos y consulta de posiciones.
+   * Inscripción de equipos, invitaciones, consulta de posiciones, partidos propios y estadísticas.
 
-2. **Árbitro Oficial (Carlos Castrilli):**
-   * Panel exclusivo colegiado AFA/UB.
+2. **Árbitro:**
+   * Panel exclusivo con sus partidos designados.
    * Planilla digital de partidos asignados en vivo.
-   * Carga de marcadores finales, tarjetas amarillas y rojas con minuto y motivo.
+   * Carga de marcadores finales, goleadores, tarjetas amarillas y rojas con minuto y motivo.
    * Redacción y cierre de actas arbitrales de incidencias.
 
-3. **Administrador General (Admin UB):**
+3. **Administrador / Superadministrador:**
    * Agenda diaria y operativa de canchas.
    * Control de inasistencias y sanciones automáticas.
    * ABM de canchas, superficies, iluminación y tarifas por hora.
    * Administración de torneos y generación de fixtures Round-Robin.
+   * Clientes, sanciones y suspensiones.
    * Reportes de facturación, uso y log completo de auditoría.
 
 ---

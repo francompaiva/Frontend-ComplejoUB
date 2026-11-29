@@ -12,18 +12,15 @@ import "./AdminTorneo.css";
 import { createPortal } from "react-dom";
 import { ALL_HOURS } from "../utils/horarios";
 import { esDeporteDeSets } from "../utils/deportes";
-import { getTodayBuenosAires, addDaysToDate } from "../utils/dateUtils";
+import { getTodayBuenosAires, addDaysToDate, fechaCorta } from "../utils/dateUtils";
+import SelectorTorneo from "../components/SelectorTorneo";
+import { useDialogo } from "../components/dialogoContext";
 import PenalizacionModal from "../components/PenalizacionModal";
 import SancionesPanel from "../components/SancionesPanel";
 import type { StandingRow } from "../data/mockData";
 
-export interface AdminTorneoProps {
-  onOpenInscripcion?: () => void;
-}
-
-export const AdminTorneo: React.FC<AdminTorneoProps> = ({
-  onOpenInscripcion,
-}) => {
+export const AdminTorneo: React.FC = () => {
+  const { preguntar, avisar } = useDialogo();
   const {
     tournaments,
     fixtures,
@@ -78,8 +75,9 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
       );
       setTimeout(() => setFixtureSuccessMsg(null), 4500);
     } catch (err: any) {
-      alert(
-        `Error al generar fixture: ${err?.message || "Verifica que el torneo tenga equipos inscriptos."}`,
+      await avisar(
+        "No se pudo generar el fixture",
+        err?.message || "Verificá que el torneo tenga equipos inscriptos.",
       );
     } finally {
       setIsGeneratingFixture(false);
@@ -232,37 +230,43 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
     }
   };
 
-  const handleCancelTournament = (t: Tournament) => {
-    const motivo = window.prompt(
-      `Cancelar "${t.name}" suspende sus partidos pendientes y notifica a los jugadores. Indicá el motivo:`,
-    );
-    if (!motivo?.trim()) return;
+  const handleCancelTournament = async (t: Tournament) => {
+    const respuesta = await preguntar({
+      titulo: `Cancelar ${t.name}`,
+      mensaje:
+        "Se suspenden los partidos pendientes, se liberan sus canchas y se avisa a los jugadores. Los resultados y estadísticas se conservan. No se puede deshacer.",
+      campo: { etiqueta: "Motivo", placeholder: "Ej.: falta de equipos" },
+      confirmar: "Cancelar torneo",
+      peligro: true,
+    });
+    if (!respuesta) return;
     void ejecutar(
-      () => cancelTournament(t.id, motivo.trim()),
+      () => cancelTournament(t.id, respuesta.texto),
       `El torneo "${t.name}" fue cancelado.`,
     );
   };
 
-  const handleRemoveTeam = (teamId: string, teamName: string) => {
-    if (
-      !window.confirm(
-        `¿Retirar a "${teamName}" del torneo? Se notificará a su capitán.`,
-      )
-    ) {
-      return;
-    }
+  const handleRemoveTeam = async (teamId: string, teamName: string) => {
+    const respuesta = await preguntar({
+      titulo: `Retirar a ${teamName}`,
+      mensaje:
+        "El equipo sale del torneo y se avisa a sus jugadores la devolución de la inscripción.",
+      confirmar: "Retirar equipo",
+      peligro: true,
+    });
+    if (!respuesta) return;
     void ejecutar(() => removeTeam(teamId), `"${teamName}" fue retirado.`);
   };
 
-  const handleChangeStatus = (m: FixtureMatch) => {
+  const handleChangeStatus = async (m: FixtureMatch) => {
     const suspender = m.status !== "Suspendido";
-    if (
-      !window.confirm(
-        `¿${suspender ? "Suspender" : "Reactivar"} el partido ${m.homeTeam} vs ${m.awayTeam}?`,
-      )
-    ) {
-      return;
-    }
+    const respuesta = await preguntar({
+      titulo: suspender ? "Suspender partido" : "Reactivar partido",
+      mensaje: `${m.homeTeam} vs ${m.awayTeam}, ${fechaCorta(m.date)} a las ${m.time}. Se avisa a los equipos y al árbitro.`,
+      confirmar: suspender ? "Suspender" : "Reactivar",
+      peligro: suspender,
+    });
+    if (!respuesta) return;
     void ejecutar(
       () => changeMatchStatus(m.id, suspender ? "SUSPENDIDO" : "PROGRAMADO"),
       suspender ? "Partido suspendido." : "Partido reactivado.",
@@ -424,7 +428,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
 
     if (assignDate < fechaMinima) {
       setScheduleError(
-        `El partido no puede programarse antes del ${fechaMinima}.`,
+        `El partido no puede programarse antes del ${fechaCorta(fechaMinima)}.`,
       );
       return;
     }
@@ -452,7 +456,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
 
     if (conflict) {
       setScheduleError(
-        `Interferencia horaria: La cancha "${selectedCourt.name}" ya se encuentra asignada al partido ${conflict.homeTeam} vs ${conflict.awayTeam} (${conflict.round}) para el día ${assignDate} a las ${assignTime}.`,
+        `Interferencia horaria: La cancha "${selectedCourt.name}" ya se encuentra asignada al partido ${conflict.homeTeam} vs ${conflict.awayTeam} (${conflict.round}) para el día ${fechaCorta(assignDate)} a las ${assignTime}.`,
       );
       return;
     }
@@ -475,7 +479,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
       }
 
       setScheduleSuccessMsg(
-        `¡Partido #${matchToSchedule.id} programado con éxito en ${selectedCourt.name} (${assignDate} a las ${assignTime})!`,
+        `¡Partido #${matchToSchedule.id} programado con éxito en ${selectedCourt.name} (${fechaCorta(assignDate)} a las ${assignTime})!`,
       );
       setTimeout(() => setScheduleSuccessMsg(null), 4000);
       setMatchToSchedule(null);
@@ -547,16 +551,6 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
         </div>
 
         <div className="admin-torneo__inline-actions">
-          {onOpenInscripcion && (
-            <button
-              type="button"
-              onClick={onOpenInscripcion}
-              className="admin-torneo__inscribe-button"
-            >
-              + Inscribir Equipo
-            </button>
-          )}
-
           <button
             type="button"
             onClick={abrirNuevoTorneo}
@@ -594,7 +588,6 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
           role="status"
         >
           <span>
-            {actionMsg.ok ? "✅ " : "⚠️ "}
             {actionMsg.text}
           </span>
         </div>
@@ -678,6 +671,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                             Cancelar
                           </button>
                         )}
+                        {t.rawStatus === "INSCRIPCION_ABIERTA" && (
                         <button
                           type="button"
                           onClick={() => handleDeleteInitiate(t)}
@@ -689,6 +683,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                             Eliminar
                           </span>
                         </button>
+                        )}
                       </div>
                     </div>
 
@@ -786,7 +781,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
         <div className="admin-torneo__fixture-panel">
           {fixtureSuccessMsg && (
             <div className="admin-torneo__messages-div-008">
-              <span>✅ {fixtureSuccessMsg}</span>
+              <span>{fixtureSuccessMsg}</span>
               <button
                 onClick={() => setFixtureSuccessMsg(null)}
                 className="admin-torneo__fixture-element-038"
@@ -798,7 +793,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
 
           {scheduleSuccessMsg && (
             <div className="admin-torneo__messages-div-008">
-              <span>✅ {scheduleSuccessMsg}</span>
+              <span>{scheduleSuccessMsg}</span>
               <button
                 onClick={() => setScheduleSuccessMsg(null)}
                 className="admin-torneo__fixture-element-038"
@@ -820,22 +815,11 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
             </div>
 
             <div className="admin-torneo__fixture-div-042">
-              <div className="admin-torneo__inline-actions">
-                <label className="admin-torneo__fixture-label-043">
-                  Torneo:
-                </label>
-                <select
-                  value={selectedTorneoId}
-                  onChange={(e) => setSelectedTorneoId(e.target.value)}
-                  className="admin-torneo__fixture-element-044"
-                >
-                  {tournaments.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.sport})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectorTorneo
+                torneos={tournaments}
+                valor={selectedTorneoId}
+                onCambio={setSelectedTorneoId}
+              />
 
               <button
                 type="button"
@@ -910,7 +894,7 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
                     <div className="admin-torneo__fixture-div-057">
                       <span>{m.court}</span>
                       <span>
-                        {m.date} {m.time ? `• ${m.time}` : ""}
+                        {fechaCorta(m.date)} {m.time ? `· ${m.time}` : ""}
                       </span>
                     </div>
                   </div>
@@ -1005,22 +989,11 @@ export const AdminTorneo: React.FC<AdminTorneoProps> = ({
               </p>
             </div>
             <div className="admin-torneo__standings-div-068">
-              <div className="admin-torneo__inline-actions">
-                <label className="admin-torneo__fixture-label-043">
-                  Torneo:
-                </label>
-                <select
-                  value={selectedTorneoId}
-                  onChange={(e) => setSelectedTorneoId(e.target.value)}
-                  className="admin-torneo__fixture-element-044"
-                >
-                  {tournaments.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.sport})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectorTorneo
+                torneos={tournaments}
+                valor={selectedTorneoId}
+                onCambio={setSelectedTorneoId}
+              />
               <span className="admin-torneo__standings-span-069">
                 Actualización automática
               </span>

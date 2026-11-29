@@ -604,7 +604,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          {tournaments.some(
+          {userRole === "cliente" && tournaments.some(
             (t) =>
               t.status === "Inscripciones abiertas" &&
               (t.registeredTeams || []).length < t.maxTeams,
@@ -665,7 +665,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     Ver Detalles
                   </button>
 
-                  {t.status === "Inscripciones abiertas" &&
+                  {userRole === "cliente" &&
+                    t.status === "Inscripciones abiertas" &&
                     (t.registeredTeams || []).length < t.maxTeams && (
                       <button
                         type="button"

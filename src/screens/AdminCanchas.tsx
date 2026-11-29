@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
 import type { Court, SportType } from "../data/mockData";
 import "./AdminCanchas.css";
+import { useDialogo } from "../components/dialogoContext";
 import { createPortal } from "react-dom";
 
 export const AdminCanchas: React.FC = () => {
   const { courts, addCourt, updateCourt, deleteCourt, toggleCourtStatus } =
     useComplejo();
+  const { preguntar, avisar } = useDialogo();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [updatingCourtId, setUpdatingCourtId] = useState<string | null>(null);
 
@@ -37,20 +39,22 @@ export const AdminCanchas: React.FC = () => {
   };
 
   const handleDeleteCourt = async (court: Court) => {
-    if (
-      updatingCourtId !== null ||
-      !window.confirm(
-        `¿Eliminar "${court.name}"? Dejará de estar disponible, pero se conserva su historial.`,
-      )
-    ) {
-      return;
-    }
+    if (updatingCourtId !== null) return;
+    const respuesta = await preguntar({
+      titulo: `Eliminar ${court.name}`,
+      mensaje:
+        "Dejará de estar disponible para reservas y torneos. Se conserva su historial.",
+      confirmar: "Eliminar cancha",
+      peligro: true,
+    });
+    if (!respuesta) return;
     setUpdatingCourtId(court.id);
     try {
       await deleteCourt(court.id);
     } catch (err: unknown) {
-      window.alert(
-        err instanceof Error ? err.message : "No se pudo eliminar la cancha.",
+      await avisar(
+        "No se pudo eliminar la cancha",
+        err instanceof Error ? err.message : undefined,
       );
     } finally {
       setUpdatingCourtId(null);
@@ -65,8 +69,9 @@ export const AdminCanchas: React.FC = () => {
     try {
       await toggleCourtStatus(courtId);
     } catch (err: unknown) {
-      window.alert(
-        err instanceof Error ? err.message : "No se pudo actualizar la cancha.",
+      await avisar(
+        "No se pudo actualizar la cancha",
+        err instanceof Error ? err.message : undefined,
       );
     } finally {
       setUpdatingCourtId(null);

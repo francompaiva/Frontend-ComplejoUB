@@ -6,6 +6,7 @@ import TorneoDetalleModal from "../components/TorneoDetalleModal";
 import EstadisticasTorneo from "../components/EstadisticasTorneo";
 import { esDeporteDeSets } from "../utils/deportes";
 import "./MisTorneos.css";
+import { fechaCorta } from "../utils/dateUtils";
 import { estadoVisiblePartido } from "../utils/partidos";
 
 interface MisTorneosProps {
@@ -15,8 +16,6 @@ interface MisTorneosProps {
 
 type FiltroTorneos = "actuales" | "abiertos" | "en-curso" | "finalizados";
 type PestanaDetalle = "posiciones" | "fixture" | "estadisticas";
-
-const fechaCorta = (fecha: string) => fecha.split("-").reverse().join("/");
 
 const admiteInscripciones = (torneo: Tournament) =>
   torneo.status === "Inscripciones abiertas" &&
@@ -167,7 +166,7 @@ export const MisTorneos: React.FC<MisTorneosProps> = ({
           </button>
 
           <div className="mt-page-actions">
-            {userRole !== "arbitro" && torneosAbiertos.length > 0 && (
+            {userRole === "cliente" && torneosAbiertos.length > 0 && (
               <button
                 type="button"
                 onClick={abrirInscripcion}

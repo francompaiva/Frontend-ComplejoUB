@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { sancionesApi } from '../api/endpoints';
+import { useDialogo } from './dialogoContext';
 import type { Tournament } from '../data/mockData';
 
 interface Sancion {
@@ -16,8 +17,16 @@ interface JugadorPlantel { fk_usuario_id: number; nombre: string; estado_invitac
 
 const TIPOS = ['Observación', 'Conducta antideportiva', 'Suspensión deportiva', 'Incomparecencia'];
 
+// Se modifican desde Clientes y desde la tabla de posiciones, respectivamente.
+const AUTOMATICAS = ['Suspensión 2 semanas', 'Penalización de puntos'];
+
+const claseSancion = (tipo: string) =>
+  tipo === 'Tarjeta Amarilla' ? 'is-yellow' : tipo === 'Tarjeta Roja' ? 'is-red'
+    : tipo.startsWith('Suspensión') || tipo === 'Penalización de puntos' ? 'is-orange' : 'is-neutral';
+
 /** RF-20: registro y consulta de sanciones y observaciones de jugadores. */
 export const SancionesPanel: React.FC<{ tournaments: Tournament[] }> = ({ tournaments }) => {
+  const { preguntar } = useDialogo();
   const conEquipos = tournaments.filter((t) => t.registeredTeams.length > 0);
   const [sanciones, setSanciones] = useState<Sancion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +55,22 @@ export const SancionesPanel: React.FC<{ tournaments: Tournament[] }> = ({ tourna
   const equipos = conEquipos.find((t) => t.id === torneoId)?.registeredTeams ?? [];
   const jugadores = ((equipos.find((e) => e.id === equipoId)?.players ?? []) as unknown as JugadorPlantel[])
     .filter((j) => j.estado_invitacion === 'ACEPTADA');
+
+  const anular = async (s: Sancion) => {
+    const r = await preguntar({
+      titulo: 'Anular sanción',
+      mensaje: `${s.tipo_sancion} de ${s.usuario_nombre}. Se elimina del historial y se notifica al jugador.`,
+      confirmar: 'Anular sanción',
+      peligro: true,
+    });
+    if (!r) return;
+    try {
+      await sancionesApi.anular(s.id);
+      await cargar();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo anular la sanción.');
+    }
+  };
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +126,7 @@ export const SancionesPanel: React.FC<{ tournaments: Tournament[] }> = ({ tourna
           <textarea className="ub-input" rows={3} required maxLength={1000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
         </label>
         {error && <p className="ub-form-error" role="alert">{error}</p>}
-        {exito && <p role="status">✅ Sanción registrada. El jugador fue notificado.</p>}
+        {exito && <p role="status">Sanción registrada. El jugador fue notificado.</p>}
         <button type="submit" className="ub-button ub-button--primary" disabled={guardando || !jugadorId}>
           {guardando ? 'Guardando...' : 'Registrar sanción'}
         </button>
@@ -116,14 +141,19 @@ export const SancionesPanel: React.FC<{ tournaments: Tournament[] }> = ({ tourna
         ) : (
           <ul>
             {sanciones.map((s) => (
-              <li key={s.id}>
+              <li key={s.id} className={claseSancion(s.tipo_sancion)}>
                 <div>
                   <strong>{s.usuario_nombre}</strong>
                   <span>{new Date(s.fecha_sancion).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}</span>
                 </div>
                 <p><b>{s.tipo_sancion}</b>{s.torneo_nombre ? ` · ${s.torneo_nombre}` : ''}</p>
                 <p>{s.descripcion}</p>
-                <small>Registrada por {s.creador_nombre}</small>
+                <div>
+                  <small>Registrada por {s.creador_nombre}</small>
+                  {!AUTOMATICAS.includes(s.tipo_sancion) && (
+                    <button type="button" className="ub-chip-button ub-chip-button--danger" onClick={() => void anular(s)}>Anular</button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

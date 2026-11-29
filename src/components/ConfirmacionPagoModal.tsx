@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+import { fechaCorta } from '../utils/dateUtils';
 import './ConfirmacionPagoModal.css';
 
 export interface BookingSlotInfo {
@@ -130,7 +131,7 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
             </div>
             <div className="pago-modal__detail">
               <span className="pago-modal__muted">Fecha y Hora:</span>
-              <span className="pago-modal__accent">{slot.date} • {slot.time}</span>
+              <span className="pago-modal__accent">{fechaCorta(slot.date)} · {slot.time}</span>
             </div>
             <div className="pago-modal__detail">
               <span className="pago-modal__muted">Duración:</span>
