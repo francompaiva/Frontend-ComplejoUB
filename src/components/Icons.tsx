@@ -194,6 +194,14 @@ export const IconPencil: React.FC<IconProps> = (props) => (
   </BaseIcon>
 );
 
+export const IconHelp: React.FC<IconProps> = (props) => (
+  <BaseIcon {...props}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4" />
+    <path d="M12 17.5h.01" />
+  </BaseIcon>
+);
+
 export const IconLogout: React.FC<IconProps> = (props) => (
   <BaseIcon {...props}>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

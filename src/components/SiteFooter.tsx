@@ -12,11 +12,13 @@ type FooterScreen =
 interface SiteFooterProps {
   userRole: UserRole;
   onNavigate: (screen: FooterScreen) => void;
+  onAyuda: () => void;
 }
 
 const SiteFooter: React.FC<SiteFooterProps> = ({
   userRole,
-  onNavigate
+  onNavigate,
+  onAyuda
 }) => {
   const isCliente = userRole === 'cliente';
   const isArbitro = userRole === 'arbitro';
@@ -94,6 +96,10 @@ const SiteFooter: React.FC<SiteFooterProps> = ({
                 Administración
               </button>
             )}
+
+            <button type="button" onClick={onAyuda}>
+              Preguntas Frecuentes
+            </button>
           </nav>
         </div>
 

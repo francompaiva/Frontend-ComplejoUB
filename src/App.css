@@ -298,3 +298,14 @@
     display: none;
   }
 }
+
+/* Celulares muy angostos: el nombre ocupa dos líneas y las acciones quedan al lado. */
+@media (max-width: 370px) {
+  .app-header__identity {
+    flex: 1 1 0;
+  }
+
+  .app-header__brand-name {
+    white-space: normal;
+  }
+}

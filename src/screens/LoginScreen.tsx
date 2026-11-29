@@ -16,9 +16,10 @@ import {
 
 export interface LoginScreenProps {
   onLogin: (role: UserRole) => void;
+  onAyuda: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) => {
   const { setCurrentUser } = useComplejo();
   const [recuperando, setRecuperando] = useState(false);
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -611,6 +612,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             )}
           </>
         )}
+
+        <button type="button" className="ub-link" onClick={onAyuda}>
+          ¿Necesitás ayuda?
+        </button>
       </div>
     </div>
   );

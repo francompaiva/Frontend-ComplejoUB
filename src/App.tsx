@@ -32,11 +32,13 @@ import {
   IconShield,
   IconCrown,
   IconWhistle,
+  IconHelp,
   IconLogout,
   IconUsers,
 } from "./components/Icons";
 import "./App.css";
 import MiCuentaModal from "./components/MiCuentaModal";
+import AyudaModal from "./components/AyudaModal";
 import { useDialogo } from "./components/dialogoContext";
 import SiteFooter from "./components/SiteFooter";
 
@@ -203,6 +205,7 @@ const AppContent: React.FC = () => {
   const [adminSection, setAdminSection] = useState<string>("agenda");
   const { avisar } = useDialogo();
   const [isCuentaOpen, setIsCuentaOpen] = useState(false);
+  const [isAyudaOpen, setIsAyudaOpen] = useState(false);
   const [isInscripcionOpen, setIsInscripcionOpen] = useState(false);
   const [selectedTourneyIdForModal, setSelectedTourneyIdForModal] = useState<
     string | undefined
@@ -597,6 +600,15 @@ const AppContent: React.FC = () => {
             <button
               type="button"
               className="app-header__account"
+              onClick={() => setIsAyudaOpen(true)}
+              title="Preguntas frecuentes"
+              aria-label="Preguntas frecuentes"
+            >
+              <IconHelp size={16} />
+            </button>
+            <button
+              type="button"
+              className="app-header__account"
               onClick={() => setIsCuentaOpen(true)}
               title="Mi cuenta"
               aria-label="Mi cuenta"
@@ -620,7 +632,12 @@ const AppContent: React.FC = () => {
       {/* Main Screen Rendering */}
       <ErrorBoundary>
         <main className="flex-1 flex flex-col">
-          {currentScreen === "login" && <LoginScreen onLogin={handleLogin} />}
+          {currentScreen === "login" && (
+            <LoginScreen
+              onLogin={handleLogin}
+              onAyuda={() => setIsAyudaOpen(true)}
+            />
+          )}
 
           {currentScreen === "landing" && (
             <LandingPage
@@ -737,10 +754,17 @@ const AppContent: React.FC = () => {
         <SiteFooter
           userRole={userRole}
           onNavigate={(screen) => setCurrentScreen(screen)}
+          onAyuda={() => setIsAyudaOpen(true)}
         />
       )}
 
       {/* Global Modals */}
+      {isAyudaOpen && (
+        <AyudaModal
+          perfil={currentScreen === "login" ? "visita" : userRole}
+          onClose={() => setIsAyudaOpen(false)}
+        />
+      )}
       {isCuentaOpen && currentUser && (
         <MiCuentaModal onClose={() => setIsCuentaOpen(false)} />
       )}
