@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useComplejo } from '../context/ComplejoContext';
 import { type FixtureMatch } from '../data/mockData';
 
@@ -44,13 +44,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
       )
     : fixtures.filter((m) => !m.isFreeDate);
 
-  const [selectedMatch, setSelectedMatch] = useState<FixtureMatch>(myMatches[0] || fixtures[0]);
-
-  useEffect(() => {
-    if ((!selectedMatch || !myMatches.some(m => m.id === selectedMatch.id)) && myMatches.length > 0) {
-      handleSelectMatch(myMatches[0]);
-    }
-  }, [myMatches, selectedMatch]);
+  const [selectedMatch, setSelectedMatch] = useState<FixtureMatch | null>(myMatches[0] ?? fixtures[0] ?? null);
   const [homeScore, setHomeScore] = useState<number>(selectedMatch?.homeScore ?? 0);
   const [awayScore, setAwayScore] = useState<number>(selectedMatch?.awayScore ?? 0);
   const [matchStatus, setMatchStatus] = useState<FixtureMatch['status']>(selectedMatch?.status || 'Programado');
@@ -66,8 +60,10 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
   const [redCards, setRedCards] = useState(selectedMatch?.redCards || []);
 
   const [saveToast, setSaveToast] = useState(false);
+   
 
-  const handleSelectMatch = (m: FixtureMatch) => {
+
+  const handleSelectMatch = useCallback((m: FixtureMatch) => {
     setSelectedMatch(m);
     setHomeScore(m.homeScore ?? 0);
     setAwayScore(m.awayScore ?? 0);
@@ -76,10 +72,19 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
     setYellowCards(m.yellowCards || []);
     setRedCards(m.redCards || []);
     setCardTeam('home');
-  };
-
+  },[]);
+useEffect(() => {
+    if (myMatches.length === 0) {
+      if (selectedMatch !== null) setSelectedMatch(null);
+      return;
+    }
+    if (!selectedMatch || !myMatches.some((m) => m.id === selectedMatch.id)) {
+      handleSelectMatch(myMatches[0]);
+    }
+  }, [myMatches, selectedMatch, handleSelectMatch]);
   const handleAddCard = () => {
     if (!cardPlayer.trim()) return;
+    if (!selectedMatch) return;
     const teamName = cardTeam === 'home' ? selectedMatch.homeTeam : selectedMatch.awayTeam;
 
     if (cardType === 'amarilla') {
@@ -95,6 +100,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
 
   const handleSaveActa = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedMatch) return;
     saveMatchResult(
       selectedMatch.id,
       homeScore,
@@ -160,6 +166,26 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+
+      {!selectedMatch ? (
+        <div className="bg-[#1e281d] border border-[#5a7056] rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3">
+          <span className="text-2xl">📋</span>
+          <h2 className="text-lg font-bold text-white">No hay encuentros asignados para arbitrar</h2>
+          <p className="text-sm text-[#a0a0a0]">
+            Cuando se genere un fixture o haya partidos disponibles, aparecerán automáticamente en este panel.
+          </p>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('mis-torneos')}
+              className="bg-[#293827] hover:bg-[#3b4d38] border border-[#5a7056] text-[#65c556] hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+            >
+              <span>🏆</span>
+              <span>Ver Fixture y Posiciones</span>
+            </button>
+          )}
+        </div>
+      ) : (
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: List of assigned matches */}
@@ -407,6 +433,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+)}      
     </div>
   );
 };
