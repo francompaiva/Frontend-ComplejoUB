@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import './LoginScreen.css';
 import { type UserRole, useComplejo } from '../context/ComplejoContext';
 import { authApi } from '../api/endpoints';
@@ -49,6 +49,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSuccess, setOtpSuccess] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+
+  const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Detiene el contador de reenvío si está activo
+  const stopCooldown = () => {
+    if (cooldownTimerRef.current) {
+      clearInterval(cooldownTimerRef.current);
+      cooldownTimerRef.current = null;
+    }
+  };
+
+  // Arranca (o reinicia) el contador de 60 s para reenviar el código
+  const startCooldown = () => {
+    stopCooldown();
+    setResendCooldown(60);
+    cooldownTimerRef.current = setInterval(() => {
+      setResendCooldown((prev) => {
+        if (prev <= 1) {
+          stopCooldown();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  // Al desmontar LoginScreen, se corta el intervalo (evita la fuga de memoria)
+  useEffect(() => {
+    return () => stopCooldown();
+  }, []);
 
   // Validación de formato RFC de email
   const isValidEmail = (email: string): boolean => {
@@ -168,16 +198,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
         setOtpError(null);
         setOtpSuccess(res.message || '¡Código enviado con éxito! Revisa tu casilla de correo.');
         setIsOtpModalOpen(true);
-        setResendCooldown(60);
-        const timer = setInterval(() => {
-          setResendCooldown((prev) => {
-            if (prev <= 1) {
-              clearInterval(timer);
-              return 0;
-            }
-            return prev - 1;
-          });
-        }, 1000);
+        startCooldown();
       }
     } catch (err: any) {
       setRegisterError(err?.message || 'Error al registrar usuario.');
@@ -228,16 +249,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
     try {
       const res: any = await authApi.reenviarCodigo(otpEmail);
       setOtpSuccess(res?.message || 'Hemos enviado un nuevo código de 6 dígitos a tu correo.');
-      setResendCooldown(60);
-      const timer = setInterval(() => {
-        setResendCooldown((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      startCooldown();
     } catch (err: any) {
       setOtpError(err?.message || 'Error al reenviar el código.');
     }

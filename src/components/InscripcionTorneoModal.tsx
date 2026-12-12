@@ -9,7 +9,7 @@ export interface TournamentPlayer {
   name: string;
   dni: string;
   position: string;
-  statusLookup?: 'idle' | 'searching' | 'found' | 'notFound' | 'suspended';
+  statusLookup?: 'idle' | 'searching' | 'found' | 'notFound' | 'suspended' | 'referee';
   statusMessage?: string;
 }
 
@@ -194,7 +194,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                   ? {
                       ...p,
                       name: '',
-                      statusLookup: 'suspended',
+                      statusLookup: 'referee',
                       statusMessage: 'Un usuario con rol Árbitro no puede participar como jugador de torneos'
                     }
                   : p
@@ -343,6 +343,12 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
       if (p.statusLookup === 'notFound') {
         setErrorMessage(
           `El jugador #${i + 1} (DNI ${dniClean}) no se encuentra registrado en el sistema. Todos los integrantes del plantel deben poseer cuenta en Complejo Deportivo UB.`
+        );
+        return;
+      }
+      if (p.statusLookup === 'referee') {
+        setErrorMessage(
+          `El jugador #${i + 1} (DNI ${dniClean}) no puede ser inscripto: ${p.statusMessage ?? 'un usuario con rol Árbitro no puede participar como jugador de torneos'}.`
         );
         return;
       }
@@ -629,6 +635,20 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                           </span>
                           <span className="inscripcion-modal__state-text">
                             Cuenta suspendida
+                          </span>
+                        </div>
+                      )}
+
+                      {p.statusLookup === 'referee' && (
+                        <div
+                          className="inscripcion-modal__suspended"
+                          title={p.statusMessage}
+                        >
+                          <span className="inscripcion-modal__state-icon">
+                            🚫
+                          </span>
+                          <span className="inscripcion-modal__state-text">
+                            Rol Árbitro: no puede jugar
                           </span>
                         </div>
                       )}
