@@ -1,4 +1,4 @@
-import type { SportType } from '../data/mockData';
+import type { SportType } from '../data/types';
 
 /** Tenis y pádel se definen por sets: no hay goles ni empates. */
 export const esDeporteDeSets = (deporte?: SportType | string): boolean =>

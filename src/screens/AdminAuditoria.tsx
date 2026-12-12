@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
-import { type AuditLogItem } from "../data/mockData";
+import { type AuditLogItem } from "../data/types";
 import "./AdminAuditoria.css";
 
 /** "REGISTRAR_INASISTENCIA" -> "Registrar inasistencia" */

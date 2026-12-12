@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useComplejo } from '../context/ComplejoContext';
 import CancelacionConfirmModal from '../components/CancelacionConfirmModal';
-import type { BookingItem } from '../data/mockData';
+import type { BookingItem } from '../data/types';
 import { formatTimeAgo } from '../utils/dateUtils';
 import { authApi, equiposApi } from '../api/endpoints';
 import type { BookingSlotInfo } from '../components/ConfirmacionPagoModal';

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useComplejo } from '../context/ComplejoContext';
-import type { StandingRow } from '../data/mockData';
+import type { StandingRow } from '../data/types';
 
 /** Penalización de puntos a un equipo por incomparecencia u otra falta (RF-05). */
 export const PenalizacionModal: React.FC<{ equipo: StandingRow; onClose: () => void }> = ({ equipo, onClose }) => {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useComplejo } from '../context/ComplejoContext';
-import { SQUAD_LIMITS } from '../data/mockData';
+import { SQUAD_LIMITS } from '../data/types';
 import { equiposApi } from '../api/endpoints';
 import './InscripcionTorneoModal.css';
 

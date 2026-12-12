@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { createPortal } from 'react-dom';
-import type { Tournament } from '../data/mockData';
+import type { Tournament } from '../data/types';
 import { IconCalendar, IconCheck } from './Icons';
 import { useComplejo } from '../context/ComplejoContext';
 import { esDeporteDeSets } from '../utils/deportes';

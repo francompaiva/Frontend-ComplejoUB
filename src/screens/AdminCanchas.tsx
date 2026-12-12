@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
-import type { Court, SportType } from "../data/mockData";
+import type { Court, SportType } from "../data/types";
 import "./AdminCanchas.css";
 import { useDialogo } from "../components/dialogoContext";
 import { createPortal } from "react-dom";

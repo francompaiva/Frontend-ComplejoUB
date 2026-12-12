@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
 import { estadoVisiblePartido, partidoTerminado } from "../utils/partidos";
 import { errorMarcador, unidadMarcador } from "../utils/deportes";
-import type { FixtureMatch } from "../data/mockData";
+import type { FixtureMatch } from "../data/types";
 import SelectorTorneo from "../components/SelectorTorneo";
 import GoleadoresEditor, {
   type JugadorGoleador,

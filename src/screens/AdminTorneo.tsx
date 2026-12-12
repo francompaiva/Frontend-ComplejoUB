@@ -5,7 +5,7 @@ import {
   type Tournament,
   type FixtureMatch,
   SQUAD_LIMITS,
-} from "../data/mockData";
+} from "../data/types";
 import { torneosApi } from "../api/endpoints";
 import { estadoVisiblePartido } from "../utils/partidos";
 import "./AdminTorneo.css";
@@ -17,7 +17,7 @@ import SelectorTorneo from "../components/SelectorTorneo";
 import { useDialogo } from "../components/dialogoContext";
 import PenalizacionModal from "../components/PenalizacionModal";
 import SancionesPanel from "../components/SancionesPanel";
-import type { StandingRow } from "../data/mockData";
+import type { StandingRow } from "../data/types";
 
 export const AdminTorneo: React.FC = () => {
   const { preguntar, avisar } = useDialogo();

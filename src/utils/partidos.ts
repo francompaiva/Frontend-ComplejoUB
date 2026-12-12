@@ -1,5 +1,5 @@
 
-import type { FixtureMatch } from '../data/mockData';
+import type { FixtureMatch } from '../data/types';
 
 export const estadoVisiblePartido = (partido: FixtureMatch): string => {
   // No modificar partidos disputados, suspendidos,

@@ -20,7 +20,7 @@ import {
   type TeamInvitation,
   type UserTeamParticipation,
   SQUAD_LIMITS,
-} from "../data/mockData";
+} from "../data/types";
 import {
   authApi,
   torneosApi,

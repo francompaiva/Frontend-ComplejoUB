@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useComplejo, mapPartidoFromApi } from "../context/ComplejoContext";
 import { partidosApi, equiposApi, authApi } from "../api/endpoints";
-import type { FixtureMatch } from "../data/mockData";
+import type { FixtureMatch } from "../data/types";
 import { estadoVisiblePartido as estadoVisible, partidoTerminado, partidoPendiente } from "../utils/partidos";
 import { errorMarcador, esDeporteDeSets, unidadMarcador } from "../utils/deportes";
 import Contador from "../components/Contador";

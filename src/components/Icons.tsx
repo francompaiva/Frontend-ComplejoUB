@@ -56,18 +56,6 @@ const BaseIcon: React.FC<IconProps & { children: React.ReactNode; viewBox?: stri
   );
 };
 
-export const IconStadium: React.FC<IconProps> = (props) => (
-  <BaseIcon {...props}>
-    <path d="M2 10s3-3 10-3 10 3 10 3" />
-    <path d="M2 14s3 3 10 3 10-3 10-3" />
-    <path d="M4 10v4" />
-    <path d="M8 8v8" />
-    <path d="M12 7v10" />
-    <path d="M16 8v8" />
-    <path d="M20 10v4" />
-  </BaseIcon>
-);
-
 export const IconBall: React.FC<IconProps> = (props) => (
   <BaseIcon {...props}>
     <circle cx="12" cy="12" r="10" />
@@ -95,30 +83,6 @@ export const IconCalendar: React.FC<IconProps> = (props) => (
     <path d="M16 2v4" />
     <rect width="18" height="18" x="3" y="4" rx="2" />
     <path d="M3 10h18" />
-  </BaseIcon>
-);
-
-export const IconClipboard: React.FC<IconProps> = (props) => (
-  <BaseIcon {...props}>
-    <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-    <path d="M9 12h6" />
-    <path d="M9 16h6" />
-  </BaseIcon>
-);
-
-export const IconChart: React.FC<IconProps> = (props) => (
-  <BaseIcon {...props}>
-    <path d="M3 3v18h18" />
-    <path d="m19 9-5 5-4-4-3 3" />
-  </BaseIcon>
-);
-
-export const IconChartBar: React.FC<IconProps> = (props) => (
-  <BaseIcon {...props}>
-    <path d="M12 20V10" />
-    <path d="M18 20V4" />
-    <path d="M6 20v-4" />
   </BaseIcon>
 );
 
@@ -184,13 +148,6 @@ export const IconAlert: React.FC<IconProps> = (props) => (
     <circle cx="12" cy="12" r="10" />
     <line x1="12" x2="12" y1="8" y2="12" />
     <line x1="12" x2="12.01" y1="16" y2="16" />
-  </BaseIcon>
-);
-
-export const IconPencil: React.FC<IconProps> = (props) => (
-  <BaseIcon {...props}>
-    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-    <path d="m15 5 4 4" />
   </BaseIcon>
 );
 

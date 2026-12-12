@@ -16,7 +16,7 @@ import {
 } from "../utils/dateUtils";
 import { useDialogo } from "../components/dialogoContext";
 import { ALL_HOURS } from "../utils/horarios";
-import type { SportType } from "../data/mockData";
+import type { SportType } from "../data/types";
 
 const DEPORTES: SportType[] = [
   "Fútbol 5",

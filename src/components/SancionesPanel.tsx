@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { sancionesApi } from '../api/endpoints';
 import { useDialogo } from './dialogoContext';
-import type { Tournament } from '../data/mockData';
+import type { Tournament } from '../data/types';
 
 interface Sancion {
   id: number;

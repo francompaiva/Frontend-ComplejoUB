@@ -6,7 +6,7 @@ import { type BookingSlotInfo } from "../components/ConfirmacionPagoModal";
 import {
   type SportType,
   type Tournament,
-} from "../data/mockData";
+} from "../data/types";
 import ListaEsperaModal from "../components/ListaEsperaModal";
 import TorneoDetalleModal from "../components/TorneoDetalleModal";
 import { IconCalendar, IconClock } from "../components/Icons";

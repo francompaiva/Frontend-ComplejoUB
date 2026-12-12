@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { Tournament } from '../data/mockData';
+import type { Tournament } from '../data/types';
 
 interface Props {
   torneos: Tournament[];

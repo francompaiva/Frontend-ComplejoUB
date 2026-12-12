@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useComplejo } from "../context/ComplejoContext";
-import type { FixtureMatch, StandingRow, Tournament } from "../data/mockData";
+import type { FixtureMatch, StandingRow, Tournament } from "../data/types";
 import { IconPlus } from "../components/Icons";
 import TorneoDetalleModal from "../components/TorneoDetalleModal";
 import EstadisticasTorneo from "../components/EstadisticasTorneo";

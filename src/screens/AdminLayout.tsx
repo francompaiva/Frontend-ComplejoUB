@@ -1,14 +1,5 @@
 import React from 'react';
 
-export type AdminSection =
-  | 'agenda'
-  | 'overview'
-  | 'canchas'
-  | 'torneo'
-  | 'resultados'
-  | 'reportes'
-  | 'auditoria';
-
 export interface AdminLayoutProps {
   activeSection?: string;
   onNavigate?: (section: string) => void;
