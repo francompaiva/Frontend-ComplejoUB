@@ -758,8 +758,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
               id: String(u.id),
               name: u.nombre,
               badgeNumber: `ARB-${String(u.id).padStart(3, "0")}`,
-              sport: "Fútbol 11",
-              activeMatches: 0,
             }));
             setReferees(mappedReferees);
           }

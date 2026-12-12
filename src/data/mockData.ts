@@ -105,8 +105,6 @@ export interface Referee {
   id: string;
   name: string;
   badgeNumber: string;
-  sport: SportType;
-  activeMatches: number;
 }
 
 export interface AuditLogItem {
@@ -461,14 +459,6 @@ export const INITIAL_STANDINGS: StandingRow[] = [
   { pos: 5, team: 'La Naranja Mecánica', pj: 1, pg: 0, pe: 0, pp: 1, gf: 2, gc: 4, pts: 0 }
 ];
 
-// PADRÓN DE ÁRBITROS
-export const INITIAL_REFEREES: Referee[] = [
-  { id: 'arb-1', name: 'Carlos Castrilli', badgeNumber: 'ARB-F5-091', sport: 'Fútbol 5', activeMatches: 2 },
-  { id: 'arb-2', name: 'Horacio Elizondo', badgeNumber: 'ARB-F11-012', sport: 'Fútbol 11', activeMatches: 1 },
-  { id: 'arb-3', name: 'Héctor Baldassi', badgeNumber: 'ARB-F8-044', sport: 'Fútbol 8', activeMatches: 1 },
-  { id: 'arb-4', name: 'Florencia Romano', badgeNumber: 'ARB-PAD-019', sport: 'Pádel', activeMatches: 0 },
-  { id: 'arb-5', name: 'Javier Castrilli', badgeNumber: 'ARB-TEN-003', sport: 'Tenis', activeMatches: 1 }
-];
 
 // REGISTRO DE AUDITORÍA
 export const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
