@@ -272,7 +272,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
             Complejo Deportivo <strong>UB</strong>
           </h1>
           <p className="login-brand-subtitle">
-            Pagina de reserva de canchas, torneos y arbitraje
+            Página de reserva de canchas, torneos y arbitraje
           </p>
         </div>
 
