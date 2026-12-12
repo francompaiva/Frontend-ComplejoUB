@@ -754,11 +754,11 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
               : [];
           const arbitrosDb = adminList.filter((u: any) => u.rol === "Arbitro");
           {
-            const mappedReferees: Referee[] = arbitrosDb.map((u: any) => ({
+            const mappedReferees: Referee[] = arbitrosDb.map((u: any): Referee => ({
               id: String(u.id),
               name: u.nombre,
               badgeNumber: `ARB-${String(u.id).padStart(3, "0")}`,
-              sport: "Fútbol Oficial",
+              sport: "Fútbol 11",
               activeMatches: 0,
             }));
             setReferees(mappedReferees);
