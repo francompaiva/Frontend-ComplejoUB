@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { fechaCorta } from '../utils/dateUtils';
+import { dinero } from '../utils/formato';
 import './ConfirmacionPagoModal.css';
 
 export interface BookingSlotInfo {
@@ -289,7 +290,7 @@ export const ConfirmacionPagoModal: React.FC<ConfirmacionPagoModalProps> = ({
               disabled={isProcessing}
               className="pago-modal__action pago-modal__action--pay"
             >
-              {isProcessing ? 'Procesando seña...' : `Pagar Seña $${deposit.toLocaleString('es-AR')}`}
+              {isProcessing ? 'Procesando seña...' : `Pagar Seña ${dinero(deposit)}`}
             </button>
           </div>
         </div>

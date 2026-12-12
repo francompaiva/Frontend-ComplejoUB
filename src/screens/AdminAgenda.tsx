@@ -16,6 +16,7 @@ import {
 } from "../utils/dateUtils";
 import { useDialogo } from "../components/dialogoContext";
 import { ALL_HOURS } from "../utils/horarios";
+import { dinero } from "../utils/formato";
 import type { SportType } from "../data/types";
 
 const DEPORTES: SportType[] = [
@@ -184,7 +185,7 @@ export const AdminAgenda: React.FC = () => {
   const handleCobrarSaldo = async (booking: BookingItem) => {
     const respuesta = await preguntar({
       titulo: "Registrar cobro del saldo",
-      mensaje: `${booking.clientName} abonó $${booking.remainingBalance.toLocaleString("es-AR")} en el complejo.`,
+      mensaje: `${booking.clientName} abonó ${dinero(booking.remainingBalance)} en el complejo.`,
       confirmar: "Registrar cobro",
     });
     if (!respuesta) return;

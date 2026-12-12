@@ -8,6 +8,7 @@ import type { BookingSlotInfo } from '../components/ConfirmacionPagoModal';
 import MisPartidos from '../components/MisPartidos';
 import EstadisticasJugador, { type EstadisticaDeporte } from '../components/EstadisticasJugador';
 import { esDeporteDeSets } from '../utils/deportes';
+import { dinero } from '../utils/formato';
 import PlantelCapitan from '../components/PlantelCapitan';
 import './MisReservas.css';
 
@@ -17,8 +18,6 @@ export interface MisReservasProps {
 }
 
 type ReservaTab = 'activos' | 'partidos' | 'espera' | 'historial' | 'perfil' | 'notificaciones';
-
-const dinero = (monto: number) => `$${monto.toLocaleString('es-AR')}`;
 
 
 const fechaReservaLegible = (fecha: string) => {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { nombreDeporte } from '../utils/formato';
 
 export interface EstadisticaDeporte {
   deporte: string;
@@ -10,8 +11,6 @@ export interface EstadisticaDeporte {
   amarillas: number;
   rojas: number;
 }
-
-const NOMBRES: Record<string, string> = { 'Futbol 5': 'Fútbol 5', 'Futbol 8': 'Fútbol 8', 'Futbol 11': 'Fútbol 11', Padel: 'Pádel' };
 
 /** Rendimiento del jugador en cada deporte. Tenis y pádel no muestran goles ni empates. */
 export const EstadisticasJugador: React.FC<{ datos: EstadisticaDeporte[] }> = ({ datos }) => {
@@ -34,7 +33,7 @@ export const EstadisticasJugador: React.FC<{ datos: EstadisticaDeporte[] }> = ({
             aria-pressed={x.deporte === d.deporte}
             onClick={() => setElegido(x.deporte)}
           >
-            {NOMBRES[x.deporte] ?? x.deporte}
+            {nombreDeporte(x.deporte)}
           </button>
         ))}
       </div>

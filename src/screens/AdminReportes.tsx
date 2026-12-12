@@ -1,16 +1,8 @@
 import React from "react";
 import { useComplejo } from "../context/ComplejoContext";
 import { useReporte } from "../utils/useReporte";
+import { dinero, nombreDeporte } from "../utils/formato";
 import "./AdminReportes.css";
-
-const dinero = (monto?: number) =>
-  monto === undefined ? "—" : `$${Math.round(monto).toLocaleString("es-AR")}`;
-const NOMBRES: Record<string, string> = {
-  "Futbol 5": "Fútbol 5",
-  "Futbol 8": "Fútbol 8",
-  "Futbol 11": "Fútbol 11",
-  Padel: "Pádel",
-};
 
 export const AdminReportes: React.FC = () => {
   const { bookings, courts, tournaments } = useComplejo();
@@ -108,7 +100,7 @@ export const AdminReportes: React.FC = () => {
           {(reporte?.ocupacionPorDeporte ?? []).map((item) => (
             <div className="reportes-sport" key={item.deporte}>
               <div className="reportes-sport__header">
-                <strong className="reportes-sport__name">{NOMBRES[item.deporte] ?? item.deporte}
+                <strong className="reportes-sport__name">{nombreDeporte(item.deporte)}
                 </strong>
                 <div className="reportes-sport__metrics">
                   <span>

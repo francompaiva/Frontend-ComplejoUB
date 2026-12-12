@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../api/endpoints';
 import { useDialogo } from '../components/dialogoContext';
+import { fechaHora } from '../utils/formato';
 
 interface Cliente {
   id: number;
@@ -16,12 +17,6 @@ interface Cliente {
 }
 
 type Filtro = 'todos' | 'faltas' | 'suspendidos';
-
-const fechaHora = (iso: string) =>
-  new Date(iso).toLocaleString('es-AR', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
-  });
 
 /** Clientes registrados y control de suspensiones por inasistencias. */
 export const AdminClientes: React.FC = () => {

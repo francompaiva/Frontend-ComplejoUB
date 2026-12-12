@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useComplejo } from '../context/ComplejoContext';
 import { SQUAD_LIMITS } from '../data/types';
 import { equiposApi } from '../api/endpoints';
+import { dinero } from '../utils/formato';
 import './InscripcionTorneoModal.css';
 
 export interface TournamentPlayer {
@@ -738,7 +739,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                   <span>Inscribiendo equipo...</span>
                 </>
               ) : (
-                `Pagar e Inscribir $${(currentTourney?.entryFee ?? 0).toLocaleString('es-AR')}`
+                `Pagar e Inscribir ${dinero(currentTourney?.entryFee ?? 0)}`
               )}
             </button>
           </div>
