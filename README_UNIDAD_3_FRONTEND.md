@@ -24,8 +24,11 @@ El objetivo central de esta unidad es dominar la arquitectura de una **Single Pa
 src/
 ├── main.tsx                  # Punto de entrada de la aplicación; montaje del Virtual DOM con createRoot.
 ├── App.tsx                   # Orquestador del enrutamiento condicional por rol (RBAC) y modales globales.
-├── index.css / App.css       # Base de utilidades Tailwind ya compilada y estilos del encabezado.
+├── index.css / App.css       # Reset y utilidades Tailwind ya compiladas (solo las usadas) y estilos del encabezado.
 ├── styles/                   # Colores y componentes comunes (CSS propio).
+├── data/
+│   └── types.ts              # Tipos de dominio compartidos (reservas, torneos, equipos) y límites de plantel.
+├── utils/                    # Funciones auxiliares: formato de montos y fechas, horarios, deportes y reportes.
 ├── api/                      # Capa de infraestructura de red y contratos HTTP
 │   ├── client.ts             # Instancia Singleton ApiClient (Fetch API + inyección de JWT Bearer).
 │   └── endpoints.ts          # Repositorio modular de endpoints agrupados por dominios de negocio.
