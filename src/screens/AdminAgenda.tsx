@@ -8,20 +8,23 @@ import {
 } from "../context/ComplejoContext";
 
 import { partidosApi } from "../api/endpoints";
+import { IconCalendar, IconCheck, IconAlert } from "../components/Icons";
 import {
-  IconCalendar,
-  IconCheck,
-  IconAlert,
-  IconTrophy,
-} from "../components/Icons";
-import {
-  getQuickDatesBuenosAires,
+  getTodayBuenosAires,
   formatDateSpanish,
-  getDayOfWeekFromDateStr,
   fechaCorta,
 } from "../utils/dateUtils";
 import { useDialogo } from "../components/dialogoContext";
 import { ALL_HOURS } from "../utils/horarios";
+import type { SportType } from "../data/mockData";
+
+const DEPORTES: SportType[] = [
+  "Fútbol 5",
+  "Fútbol 8",
+  "Fútbol 11",
+  "Pádel",
+  "Tenis",
+];
 
 export const AdminAgenda: React.FC = () => {
   const {
@@ -37,20 +40,11 @@ export const AdminAgenda: React.FC = () => {
 
   const { preguntar } = useDialogo();
 
-  // Fechas dinámicas de referencia sincronizadas con zona horaria de Argentina (UTC-3)
-  const {
-    today: todayStr,
-    tomorrow: tomorrowStr,
-    saturday: saturdayStr,
-    sunday: sundayStr,
-  } = useMemo(() => getQuickDatesBuenosAires(), []);
-
-  // Filtros de fecha, deporte y franja horaria
-  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
-  const [selectedSport, setSelectedSport] = useState<string>("Todos");
-  const [shiftFilter, setShiftFilter] = useState<"all" | "morning" | "evening">(
-    "all",
+  // Filtros: fecha (hoy en Argentina) y un deporte por vez
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    getTodayBuenosAires(),
   );
+  const [selectedSport, setSelectedSport] = useState<SportType>(DEPORTES[0]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [agendaFixtures, setAgendaFixtures] = useState<FixtureMatch[]>([]);
   const [estadoPartidos, setEstadoPartidos] = useState<
@@ -94,41 +88,31 @@ export const AdminAgenda: React.FC = () => {
     });
   }, [cargarPartidosAgenda]);
 
-  // Cálculo de día de la semana sin desfasaje horario
-  const dayOfWeek = useMemo(
-    () => getDayOfWeekFromDateStr(selectedDate),
-    [selectedDate],
-  ); // 0 = Domingo, 6 = Sábado
-  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
   // Formato en español para el título
   const formattedSelectedDate = useMemo(
     () => formatDateSpanish(selectedDate),
     [selectedDate],
   );
 
-  // Filtrado de canchas
-  const filteredCourts = useMemo(() => {
-    if (selectedSport === "Todos") return courts;
-    return courts.filter((c) => c.sport === selectedSport);
-  }, [courts, selectedSport]);
+  // Canchas del deporte elegido
+  const filteredCourts = useMemo(
+    () => courts.filter((c) => c.sport === selectedSport),
+    [courts, selectedSport],
+  );
 
-  // Filtrado de franjas horarias
-  const displayedHours = useMemo(() => {
-    return ALL_HOURS.filter((h) => {
-      const hourNum = parseInt(h.split(":")[0], 10);
-      if (shiftFilter === "morning") return hourNum < 17;
-      if (shiftFilter === "evening") return hourNum >= 17;
-      return true;
-    });
-  }, [shiftFilter]);
+  // Siempre se muestran todos los horarios de atención
+  const displayedHours = ALL_HOURS;
 
-  // Torneos del día seleccionado
-  const weekendMatchesForDate = useMemo(() => {
-    return agendaFixtures.filter(
-      (f) => f.date === selectedDate && !f.isFreeDate,
-    );
-  }, [agendaFixtures, selectedDate]);
+  // Etiqueta de cada deporte en la lista, con la tarifa de sus canchas
+  const etiquetaDeporte = (sport: SportType) => {
+    const precios = courts
+      .filter((court) => court.sport === sport)
+      .map((court) => Number(court.pricePerHour))
+      .filter((precio) => Number.isFinite(precio) && precio > 0);
+    if (precios.length === 0) return sport;
+    const desde = new Set(precios).size > 1 ? "desde " : "";
+    return `${sport} (${desde}$${Math.min(...precios).toLocaleString("es-AR")}/h)`;
+  };
 
   // Sincronización manual en vivo con MySQL
   const handleManualRefresh = async () => {
@@ -364,134 +348,12 @@ export const AdminAgenda: React.FC = () => {
         </button>
       </header>
 
-      {isWeekend && estadoPartidos === "listo" && (
-        <aside className="agenda-weekend">
-          <div className="agenda-weekend__icon" aria-hidden="true">
-            <IconTrophy size={19} />
-          </div>
-          <p>
-            <strong>Fin de semana · Torneos y reservas</strong>
-            {weekendMatchesForDate.length > 0
-              ? ` Hay ${weekendMatchesForDate.length} partido(s) de torneo programados para este día. Los horarios sin partidos siguen disponibles para reservas.`
-              : " No hay partidos de torneo registrados para este día. Los horarios libres pueden reservarse normalmente."}
-          </p>
-        </aside>
-      )}
-
-      <section className="agenda-filters" aria-label="Filtros de agenda">
-        {/* Deportes primero, como en Landing. Se conserva Todos para la vista general del admin. */}
-        <div
-          className="agenda-sport-list"
-          role="group"
-          aria-label="Filtrar por deporte"
-        >
-          {(
-            [
-              "Todos",
-              "Fútbol 5",
-              "Fútbol 8",
-              "Fútbol 11",
-              "Pádel",
-              "Tenis",
-            ] as const
-          ).map((sport) => {
-            const precios =
-              sport === "Todos"
-                ? []
-                : courts
-                    .filter((court) => court.sport === sport)
-                    .map((court) => Number(court.pricePerHour))
-                    .filter((precio) => Number.isFinite(precio) && precio > 0);
-            const precioMinimo =
-              precios.length > 0 ? Math.min(...precios) : null;
-            const tarifasDistintas = new Set(precios).size > 1;
-
-            return (
-              <button
-                key={sport}
-                type="button"
-                className={`agenda-sport-button${selectedSport === sport ? " is-active" : ""}`}
-                aria-pressed={selectedSport === sport}
-                onClick={() => setSelectedSport(sport)}
-              >
-                {sport === "Todos"
-                  ? `Todos (${courts.length})`
-                  : `${sport}${
-                      precioMinimo !== null
-                        ? ` (${tarifasDistintas ? "desde " : ""}$${precioMinimo.toLocaleString("es-AR")}/h)`
-                        : ""
-                    }`}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Fecha, calendario y franjas horarias: misma disposición que Landing. */}
-        <div className="agenda-filter-toolbar">
-          <div
-            className="agenda-segment agenda-segment--days"
-            role="group"
-            aria-label="Seleccionar fecha"
-          >
-            {[
-              { label: "Hoy", date: todayStr },
-              { label: "Mañana", date: tomorrowStr },
-              { label: "Sábado", date: saturdayStr },
-              { label: "Domingo", date: sundayStr },
-            ].map(({ label, date }) => (
-              <button
-                key={label}
-                type="button"
-                className={`agenda-chip${selectedDate === date ? " is-active" : ""}`}
-                aria-pressed={selectedDate === date}
-                onClick={() => setSelectedDate(date)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="agenda-day-picker">
-            <input
-              type="date"
-              aria-label="Seleccionar fecha en calendario"
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
-              }}
-            />
-          </div>
-
-          <div
-            className="agenda-segment agenda-segment--shift"
-            role="group"
-            aria-label="Franja horaria"
-          >
-            {[
-              { value: "all" as const, label: "Todos los Horarios" },
-              { value: "morning" as const, label: "Mañana (8-16h)" },
-              { value: "evening" as const, label: "Tarde/Noche (17-23h)" },
-            ].map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                className={`agenda-chip${shiftFilter === value ? " is-active" : ""}`}
-                aria-pressed={shiftFilter === value}
-                onClick={() => setShiftFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="agenda-stats" aria-label="Resumen de la agenda">
         <div className="agenda-stat">
           <span className="agenda-stat__label">Canchas</span>
           <strong>{filteredCourts.length}</strong>
           <span className="agenda-stat__foot">
-            {displayedHours.length} franjas en pantalla
+            {displayedHours.length} horarios por cancha
           </span>
         </div>
         <div className="agenda-stat agenda-stat--reserved">
@@ -508,7 +370,7 @@ export const AdminAgenda: React.FC = () => {
           <strong>
             {estadoPartidos === "listo" ? dayStats.tournamentCount : "—"}
           </strong>
-          <span className="agenda-stat__foot">En las franjas visibles</span>
+          <span className="agenda-stat__foot">En las canchas de la lista</span>
         </div>
         <div className="agenda-stat agenda-stat--free">
           <span className="agenda-stat__label">Horarios libres</span>
@@ -521,6 +383,34 @@ export const AdminAgenda: React.FC = () => {
         </div>
       </section>
 
+      <section className="agenda-filters" aria-label="Filtros de agenda">
+        <label className="agenda-field">
+          <span className="agenda-field__label">Deporte</span>
+          <select
+            className="agenda-field__control"
+            value={selectedSport}
+            onChange={(e) => setSelectedSport(e.target.value as SportType)}
+          >
+            {DEPORTES.map((sport) => (
+              <option key={sport} value={sport}>
+                {etiquetaDeporte(sport)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="agenda-field">
+          <span className="agenda-field__label">Fecha</span>
+          <input
+            type="date"
+            className="agenda-field__control"
+            value={selectedDate}
+            onChange={(e) => {
+              if (e.target.value) setSelectedDate(e.target.value);
+            }}
+          />
+        </label>
+      </section>
+
       <section
         className="agenda-board"
         aria-label="Agenda por horario y cancha"
@@ -529,8 +419,8 @@ export const AdminAgenda: React.FC = () => {
           <div>
             <h2>Disponibilidad por cancha</h2>
             <p>
-              Seleccioná una fecha y revisá las reservas o encuentros
-              programados.
+              {selectedSport} · Reservas y partidos programados para la fecha
+              elegida.
             </p>
           </div>
           <span className="agenda-board__date">{formattedSelectedDate}</span>
