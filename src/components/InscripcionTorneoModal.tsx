@@ -361,7 +361,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
       }
       if (!p.name.trim() || p.statusLookup !== 'found') {
         setErrorMessage(
-          `No se pudo verificar el usuario para el jugador #${i + 1} (DNI ${dniClean}). Ingresa un DNI registrado válido.`
+          `No se pudo verificar el usuario para el jugador #${i + 1} (DNI ${dniClean}). Ingresá un DNI registrado válido.`
         );
         return;
       }
@@ -587,7 +587,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                         title={
                           isCaptain && currentUser?.dni
                             ? 'DNI del Capitán (asociado a la cuenta)'
-                            : 'Ingresa DNI sin puntos ni espacios'
+                            : 'Ingresá el DNI sin puntos ni espacios'
                         }
                       />
                     </div>
@@ -656,7 +656,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
 
                       {(!p.statusLookup || p.statusLookup === 'idle') && (
                         <span className="inscripcion-modal__placeholder">
-                          Ingresa DNI para verificar jugador...
+                          Ingresá el DNI para verificar al jugador...
                         </span>
                       )}
 

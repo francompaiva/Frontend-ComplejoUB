@@ -92,12 +92,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
     const emailTrimmed = loginEmail.trim();
 
     if (!isValidEmail(emailTrimmed)) {
-      setLoginError('Debes ingresar un correo electrónico válido con dominio (ejemplo: usuario@dominio.com).');
+      setLoginError('Tenés que ingresar un correo electrónico válido con dominio (ejemplo: usuario@dominio.com).');
       return;
     }
 
     if (!loginPassword) {
-      setLoginError('Ingresa tu contraseña para continuar.');
+      setLoginError('Ingresá tu contraseña para continuar.');
       return;
     }
 
@@ -130,7 +130,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
 
       const isAccountUnverified =
         err?.details?.requiresVerification === true ||
-        messageLower.includes('debes activar tu cuenta') ||
+        messageLower.includes('activar tu cuenta') ||
         messageLower.includes('activación a tu casilla');
 
       if (isAccountUnverified) {
@@ -172,7 +172,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
     }
 
     if (!isValidEmail(emailTrimmed)) {
-      setRegisterError('Ingresa un correo electrónico válido (ej: nombre@dominio.com).');
+      setRegisterError('Ingresá un correo electrónico válido (ej: nombre@dominio.com).');
       return;
     }
 
@@ -196,7 +196,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
         setOtpEmail(emailTrimmed);
         setOtpCode('');
         setOtpError(null);
-        setOtpSuccess(res.message || '¡Código enviado con éxito! Revisa tu casilla de correo.');
+        setOtpSuccess(res.message || '¡Código enviado con éxito! Revisá tu casilla de correo.');
         setIsOtpModalOpen(true);
         startCooldown();
       }
@@ -212,7 +212,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
     setOtpError(null);
 
     if (otpCode.trim().length !== 6) {
-      setOtpError('Ingresa el código numérico completo de 6 dígitos.');
+      setOtpError('Ingresá el código numérico completo de 6 dígitos.');
       return;
     }
 
@@ -428,7 +428,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAyuda }) =>
                     <input
                       type={showLoginPassword ? 'text' : 'password'}
                       required
-                      placeholder="Ingresa tu contraseña"
+                      placeholder="Ingresá tu contraseña"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       className="login-field-input"

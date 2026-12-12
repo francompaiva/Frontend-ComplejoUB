@@ -122,7 +122,7 @@ export const AdminAgenda: React.FC = () => {
       await refreshAllData(userRole);
       await cargarPartidosAgenda();
       notify("Agenda actualizada.", "success");
-    } catch (err: any) {
+    } catch {
       notify("Error al sincronizar con el servidor.", "warn");
     } finally {
       setIsRefreshing(false);

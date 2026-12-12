@@ -922,7 +922,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
   ): Promise<BookingItem> => {
     if (isUserBanned) {
       const msg =
-        "Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No puedes realizar nuevas reservas.";
+        "Tu cuenta se encuentra suspendida temporalmente por acumulación de inasistencias. No podés hacer nuevas reservas.";
       throw new Error(msg);
     }
 

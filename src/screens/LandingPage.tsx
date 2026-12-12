@@ -515,7 +515,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                               <button
                                 type="button"
                                 disabled
-                                title="No puedes reservar: tu cuenta está suspendida por acumulación de inasistencias"
+                                title="No podés reservar: tu cuenta está suspendida por acumulación de inasistencias"
                                 className="lp-slot-suspended"
                               >
                                 <span>🚫 Suspendido</span>

@@ -626,7 +626,7 @@ export const AdminTorneo: React.FC = () => {
                 No hay torneos registrados actualmente
               </h3>
               <p className="admin-torneo__list-p-016">
-                No se encontraron torneos activos en el complejo. Puedes dar de
+                No se encontraron torneos activos en el complejo. Podés dar de
                 alta uno nuevo haciendo clic en "+ Nuevo Torneo".
               </p>
               <button
@@ -1734,7 +1734,7 @@ export const AdminTorneo: React.FC = () => {
                       onChange={(e) =>
                         setDeleteConfirmationText(e.target.value)
                       }
-                      placeholder="Escribe ELIMINAR"
+                      placeholder="Escribí ELIMINAR"
                       autoFocus
                       className="admin-torneo__delete-element-146"
                     />
