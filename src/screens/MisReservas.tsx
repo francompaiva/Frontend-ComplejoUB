@@ -573,7 +573,6 @@ export const MisReservas: React.FC<MisReservasProps> = ({ onNavigate, onOpenPago
                         <h3>{inv.team}</h3>
                         <p>Capitán: <strong>{inv.captain}</strong> • {inv.tournament}</p>
                       </div>
-                      {inv.role.startsWith('Dorsal') && <span>{inv.role}</span>}
                     </div>
                     <div className="mr-invitation-actions">
                       <button type="button" className="mr-primary-btn" disabled={isResponding[inv.id]}

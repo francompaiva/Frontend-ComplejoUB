@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useComplejo, type UserTeamParticipation } from '../context/ComplejoContext';
 import { useDialogo } from './dialogoContext';
-import { esDeporteDeSets } from '../utils/deportes';
 import { equiposApi } from '../api/endpoints';
 
 const ESTADO = { ACEPTADA: 'Confirmado', PENDIENTE: 'Pendiente', RECHAZADA: 'Rechazó' } as const;
@@ -11,12 +10,10 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
   const { refreshAllData } = useComplejo();
   const [abierto, setAbierto] = useState(false);
   const [dni, setDni] = useState('');
-  const [dorsal, setDorsal] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: 'success' | 'error' } | null>(null);
 
   const { preguntar } = useDialogo();
-  const sinDorsal = esDeporteDeSets(equipo.sport);
   const plantel = equipo.squad ?? [];
   const confirmados = plantel.filter((j) => j.invitation === 'ACEPTADA').length;
   const activos = plantel.filter((j) => j.invitation !== 'RECHAZADA').length;
@@ -28,13 +25,9 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
     setEnviando(true);
     setMensaje(null);
     try {
-      const res: any = await equiposApi.invitar(Number(equipo.teamId), {
-        dni,
-        ...(dorsal ? { dorsal: Number(dorsal) } : {}),
-      });
+      const res: any = await equiposApi.invitar(Number(equipo.teamId), { dni });
       setMensaje({ texto: res?.message || 'Invitación enviada.', tipo: 'success' });
       setDni('');
-      setDorsal('');
       await refreshAllData();
     } catch (err: any) {
       setMensaje({ texto: err?.message || 'No se pudo enviar la invitación.', tipo: 'error' });
@@ -91,7 +84,6 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
                 <span>
                   {j.name}
                   {j.isCaptain ? ' (Capitán)' : ''}
-                  {j.dorsal && !sinDorsal ? ` · #${j.dorsal}` : ''}
                 </span>
                 <span className={`ub-squad__state ub-squad__state--${j.invitation.toLowerCase()}`}>
                   {ESTADO[j.invitation]}
@@ -119,18 +111,6 @@ export const PlantelCapitan: React.FC<{ equipo: UserTeamParticipation }> = ({ eq
                 value={dni}
                 onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
               />
-              {!sinDorsal && (
-              <input
-                className="ub-input ub-squad__dorsal"
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="Dorsal"
-                aria-label="Dorsal (opcional)"
-                value={dorsal}
-                onChange={(e) => setDorsal(e.target.value.replace(/\D/g, ''))}
-              />
-              )}
               <button type="submit" className="mr-primary-btn" disabled={enviando || dni.length < 7}>
                 {enviando ? 'Enviando...' : 'Invitar'}
               </button>

@@ -110,7 +110,7 @@ export const PREGUNTAS: Pregunta[] = [
     pasos: [
       'Entrá a **Torneos & Fixture**, elegí un torneo con inscripción abierta y presioná **Inscribir Mi Equipo**.',
       'Escribí el nombre del equipo.',
-      'Agregá a cada jugador con su DNI y posición. Todos deben tener cuenta.',
+      'Agregá a cada jugador con su DNI. Todos deben tener cuenta. Las posiciones y los números de camiseta se definen en la cancha.',
       'Presioná **Pagar e Inscribir**. El pago es simulado.',
     ],
     texto: 'Quedás como capitán. Cada jugador recibe una invitación y **tiene que aceptarla**.',

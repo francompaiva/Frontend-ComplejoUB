@@ -11,7 +11,7 @@ interface Estadisticas {
   masVictorias: Destacado | null;
 }
 
-/** RF-21: goleadores, tarjetas y rendimiento de los equipos de un torneo. */
+/** RF-21: goleadores, tarjetas y rendimiento de los equipos de un torneo. Tenis y pádel no tienen goles ni tarjetas. */
 export const EstadisticasTorneo: React.FC<{ torneoId: string; deporte: string }> = ({ torneoId, deporte }) => {
   const [resultado, setResultado] = useState<{ id: string; datos: Estadisticas | null; error: string | null } | null>(null);
 
@@ -73,6 +73,8 @@ export const EstadisticasTorneo: React.FC<{ torneoId: string; deporte: string }>
         </>
       )}
 
+      {!sets && (
+        <>
       <h3>Tarjetas</h3>
       {tarjetas.length === 0 ? (
         <p className="mt-empty-detail">No hay tarjetas registradas.</p>
@@ -92,6 +94,8 @@ export const EstadisticasTorneo: React.FC<{ torneoId: string; deporte: string }>
             </tbody>
           </table>
         </div>
+      )}
+        </>
       )}
     </div>
   );

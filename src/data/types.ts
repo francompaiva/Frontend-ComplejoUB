@@ -40,7 +40,7 @@ export interface TournamentTeam {
   captainEmail: string;
   playersCount: number;
   confirmedCount?: number;
-  players: { name: string; dni: string; position: string }[];
+  players: { name: string; dni: string }[];
 }
 
 export interface Tournament {
@@ -171,7 +171,6 @@ export interface UserTeamParticipation {
   tournamentName: string;
   sport?: string;
   role: string;
-  dorsal?: number;
   status: 'Activo' | 'Finalizado' | 'Cancelado';
   canEdit?: boolean;
   minPlayers?: number;
@@ -179,7 +178,6 @@ export interface UserTeamParticipation {
   squad?: {
     id: number;
     name: string;
-    dorsal?: number | null;
     isCaptain: boolean;
     invitation: 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA';
   }[];

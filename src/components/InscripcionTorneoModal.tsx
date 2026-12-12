@@ -9,7 +9,6 @@ export interface TournamentPlayer {
   id: string;
   name: string;
   dni: string;
-  position: string;
   statusLookup?: 'idle' | 'searching' | 'found' | 'notFound' | 'suspended' | 'referee';
   statusMessage?: string;
 }
@@ -21,21 +20,12 @@ export interface InscripcionTorneoModalProps {
   onSubmit?: (data: { teamName: string; players: TournamentPlayer[] }) => void;
 }
 
-export const POSICIONES_POR_DEPORTE: Record<string, string[]> = {
-  'Fútbol 5': ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
-  'Fútbol 8': ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
-  'Fútbol 11': ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
-  'Pádel': ['Drive', 'Revés'],
-  'Tenis': ['Single', 'Dobles', 'Drive', 'Revés']
-};
-
-const getCaptainPlayer = (name?: string, dni?: string | null, position = 'Delantero'): TournamentPlayer => {
+const getCaptainPlayer = (name?: string, dni?: string | null): TournamentPlayer => {
   const cleanDni = dni ? String(dni).replace(/\D/g, '') : '';
   return {
     id: 'capitan-1',
     name: name ? `${name} (Capitán)` : '',
     dni: cleanDni,
-    position,
     statusLookup: cleanDni ? 'found' : 'idle',
     statusMessage: cleanDni ? 'Capitán autenticado' : undefined
   };
@@ -72,12 +62,9 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Inicializa el plantel únicamente con los datos reales del usuario capitán autenticado
-  const getInitialSquad = React.useCallback((sportName: string) => {
-    const defaultPos = (POSICIONES_POR_DEPORTE[sportName] || ['Delantero'])[0];
-    return [
-      getCaptainPlayer(currentUser?.nombre, currentUser?.dni, defaultPos)
-    ];
-  }, [currentUser]);
+  const getInitialSquad = React.useCallback(() => [
+    getCaptainPlayer(currentUser?.nombre, currentUser?.dni)
+  ], [currentUser]);
 
   
   // Limpia el formulario al abrir, sin borrar lo escrito
@@ -99,13 +86,13 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
 
       setSelectedTourneyId(target?.id || '');
       setTeamName('');
-      setPlayers(getInitialSquad(target?.sport || 'Fútbol 5'));
+      setPlayers(getInitialSquad());
       setErrorMessage(null);
       setSuccessMessage(null);
     } else if (!selectedTourneyId && target) {
       // Los torneos llegaron de la API después de abrir la tarjeta.
       setSelectedTourneyId(target.id);
-      setPlayers(getInitialSquad(target.sport));
+      setPlayers(getInitialSquad());
     }
   }, [
     isOpen,
@@ -126,8 +113,6 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
     max: currentTourney?.maxPlayers ?? SQUAD_LIMITS[sport]?.max ?? 12,
   };
 
-  const allowedPositions = POSICIONES_POR_DEPORTE[sport] || ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'];
-
   const handleAddPlayer = () => {
     if (players.length >= limits.max) {
       setErrorMessage(`Límite de plantel alcanzado: máximo ${limits.max} jugadores para ${sport}.`);
@@ -140,7 +125,6 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
         id: 'jugador-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
         name: '',
         dni: '',
-        position: allowedPositions[0] || 'Delantero',
         statusLookup: 'idle'
       }
     ]);
@@ -249,12 +233,6 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
     }
   };
 
-  const handlePositionChange = (id: string, position: string) => {
-    setPlayers((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, position } : p))
-    );
-  };
-
   
   const handleTournamentSelect = (newTourneyId: string) => {
     setSelectedTourneyId(newTourneyId);
@@ -270,7 +248,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
         players.length < lim.min ||
         players.length > lim.max
       ) {
-        setPlayers(getInitialSquad(sp));
+        setPlayers(getInitialSquad());
       }
     }
   };
@@ -319,7 +297,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
       return;
     }
 
-    // Validar que cada jugador tenga DNI válido (7 u 8 dígitos), posición correcta y usuario registrado confirmado
+    // Validar que cada jugador tenga DNI válido (7 u 8 dígitos) y usuario registrado confirmado
     const DNI_REGEX = /^\d{7,8}$/;
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
@@ -362,12 +340,6 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
       if (!p.name.trim() || p.statusLookup !== 'found') {
         setErrorMessage(
           `No se pudo verificar el usuario para el jugador #${i + 1} (DNI ${dniClean}). Ingresá un DNI registrado válido.`
-        );
-        return;
-      }
-      if (!p.position || !allowedPositions.includes(p.position)) {
-        setErrorMessage(
-          `La posición '${p.position || 'No definida'}' del jugador #${i + 1} no es válida para ${sport}. Posiciones permitidas: ${allowedPositions.join(', ')}.`
         );
         return;
       }
@@ -544,7 +516,7 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
             <div className="inscripcion-modal__roster-header">
               <div>
                 <label className="inscripcion-modal__label inscripcion-modal__label--no-margin">
-                  Plantel Oficial (DNI y Posición)
+                  Plantel Oficial (DNI)
                 </label>
                 <span className="inscripcion-modal__hint">
                   El nombre oficial se obtiene automáticamente de la cuenta registrada en el sistema.
@@ -666,18 +638,6 @@ export const InscripcionTorneoModal: React.FC<InscripcionTorneoModalProps> = ({
                     </div>
 
                     <div className="inscripcion-modal__player-actions">
-                      <select
-                        value={p.position}
-                        onChange={(e) => handlePositionChange(p.id, e.target.value)}
-                        className="inscripcion-modal__position"
-                      >
-                        {allowedPositions.map((pos) => (
-                          <option key={pos} value={pos}>
-                            {pos}
-                          </option>
-                        ))}
-                      </select>
-
                       {!isCaptain && players.length > 1 && (
                         <button
                           type="button"

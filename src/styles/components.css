@@ -357,10 +357,6 @@ body:has(.ub-modal-backdrop) {
   width: auto;
 }
 
-.ub-squad__form .ub-squad__dorsal {
-  flex: 0 1 90px;
-}
-
 /* Acciones de cada cancha */
 .admin-canchas__actions {
   display: flex;

@@ -379,8 +379,8 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
         homeScore,
         awayScore,
         "Disputado",
-        yellowCards,
-        redCards,
+        porSets ? [] : yellowCards,
+        porSets ? [] : redCards,
         observations,
         porSets
           ? undefined
@@ -618,6 +618,8 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                     </div>
                   )}
 
+                  {/* Tenis y pádel no usan tarjetas: las advertencias van en las observaciones. */}
+                  {!porSets && (
                   <div className="arb-discipline">
                     <div className="arb-discipline__heading">
                       <h3 className="arb-field-title">
@@ -753,6 +755,7 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                       </button>
                     </div>
                   </div>
+                  )}
 
                   <div className="arb-observations">
                     <label
@@ -766,7 +769,11 @@ export const ArbitroPanel: React.FC<ArbitroPanelProps> = ({ onNavigate }) => {
                       rows={3}
                       value={observations}
                       onChange={(e) => setObservations(e.target.value)}
-                      placeholder="Detallar condiciones de la cancha, reclamos o situaciones atípicas..."
+                      placeholder={
+                        porSets
+                          ? "Detallar advertencias del juez, condiciones de la cancha o situaciones atípicas..."
+                          : "Detallar condiciones de la cancha, reclamos o situaciones atípicas..."
+                      }
                     />
                   </div>
 

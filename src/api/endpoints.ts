@@ -86,7 +86,7 @@ export const equiposApi = {
   }) => apiClient.post("/equipos", data),
   invitar: (
     equipoId: number,
-    data: { emailUsuario?: string; dni?: string; dorsal?: number },
+    data: { emailUsuario?: string; dni?: string },
   ) => apiClient.post(`/equipos/${equipoId}/invitar`, data),
   getMisInvitaciones: () => apiClient.get("/equipos/mis-invitaciones"),
   penalizar: (id: number, puntos: number, motivo: string) =>

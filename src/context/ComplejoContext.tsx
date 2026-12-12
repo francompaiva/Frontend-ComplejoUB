@@ -152,7 +152,7 @@ export interface ComplejoContextType {
   registerTeam: (
     tournamentId: string,
     teamName: string,
-    players: { name: string; dni: string; position: string }[],
+    players: { name: string; dni: string }[],
   ) => Promise<{ success: boolean; error?: string }>;
   responderInvitacion: (
     id: string | number,
@@ -696,7 +696,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
               captain: inv.capitan_nombre || "Capitán",
               captainEmail: inv.capitan_email || "",
               tournament: inv.torneo_nombre || "Torneo Oficial",
-              role: inv.dorsal ? `Dorsal #${inv.dorsal}` : "Plantel Oficial",
+              role: "Plantel Oficial",
               status: inv.estado_invitacion || "PENDIENTE",
               createdAt: inv.fecha_alta,
             })),
@@ -711,12 +711,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
               teamName: eq.equipo_nombre || eq.nombre || "Equipo",
               tournamentName: eq.torneo_nombre || "Torneo Oficial",
               sport: eq.deporte,
-              role: eq.es_capitan
-                ? "Capitán"
-                : eq.dorsal
-                  ? `Dorsal #${eq.dorsal}`
-                  : "Jugador Registrado",
-              dorsal: eq.dorsal,
+              role: eq.es_capitan ? "Capitán" : "Jugador Registrado",
               status:
                 eq.torneo_estado === "FINALIZADO"
                   ? "Finalizado"
@@ -732,7 +727,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
                 ? eq.plantel.map((j: any) => ({
                     id: Number(j.id),
                     name: j.nombre,
-                    dorsal: j.dorsal,
                     isCaptain: Boolean(Number(j.es_capitan)),
                     invitation: j.estado_invitacion,
                   }))
@@ -1254,7 +1248,7 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
   const registerTeam = async (
     tournamentId: string,
     teamName: string,
-    players: { name: string; dni: string; position: string }[],
+    players: { name: string; dni: string }[],
   ): Promise<{ success: boolean; error?: string }> => {
     const numTorneoId = parseInt(tournamentId.replace(/\D/g, ""), 10);
 
@@ -1272,7 +1266,6 @@ export const ComplejoProvider: React.FC<{ children: React.ReactNode }> = ({
         players: players.map((p) => ({
           name: p.name,
           dni: p.dni,
-          position: p.position,
         })),
       });
     } catch (err: any) {

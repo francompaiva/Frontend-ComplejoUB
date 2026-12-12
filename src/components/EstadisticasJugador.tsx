@@ -12,7 +12,7 @@ export interface EstadisticaDeporte {
   rojas: number;
 }
 
-/** Rendimiento del jugador en cada deporte. Tenis y pádel no muestran goles ni empates. */
+/** Rendimiento del jugador en cada deporte. Tenis y pádel no muestran goles, empates ni tarjetas. */
 export const EstadisticasJugador: React.FC<{ datos: EstadisticaDeporte[] }> = ({ datos }) => {
   const [elegido, setElegido] = useState('');
   const d = datos.find((x) => x.deporte === elegido) ?? datos[0];
@@ -63,8 +63,8 @@ export const EstadisticasJugador: React.FC<{ datos: EstadisticaDeporte[] }> = ({
       <div className="ub-player__cells">
         <div><strong>{d.jugados}</strong><span>Partidos</span></div>
         {futbol && <div><strong>{d.goles}</strong><span>Goles</span></div>}
-        <div className="is-yellow"><strong>{d.amarillas}</strong><span>Amarillas</span></div>
-        <div className="is-red"><strong>{d.rojas}</strong><span>Rojas</span></div>
+        {futbol && <div className="is-yellow"><strong>{d.amarillas}</strong><span>Amarillas</span></div>}
+        {futbol && <div className="is-red"><strong>{d.rojas}</strong><span>Rojas</span></div>}
       </div>
     </div>
   );

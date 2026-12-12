@@ -164,8 +164,7 @@
 
 .inscripcion-modal__select:focus,
 .inscripcion-modal__input:focus,
-.inscripcion-modal__dni:focus,
-.inscripcion-modal__position:focus {
+.inscripcion-modal__dni:focus {
   outline: none;
   border-color: var(--ub-color-primary);
 }
@@ -283,10 +282,9 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* DNI Y POSICIÓN */
+/* DNI */
 
-.inscripcion-modal__dni,
-.inscripcion-modal__position {
+.inscripcion-modal__dni {
   width: 128px;
   min-width: 0;
   padding: 6px 10px;
