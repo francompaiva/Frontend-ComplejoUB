@@ -14,6 +14,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
   const { courts, tournaments, bookings, auditLogs, fixtures } = useComplejo();
 
   const { reporte, error } = useReporte(bookings);
+  const sinResultado = reporte?.partidosSinResultado ?? [];
 
   const activeCourts = courts.filter((c) => c.status === "activa").length;
   const maintenanceCourts = courts.filter(
@@ -68,6 +69,40 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           </button>
         </div>
       </header>
+
+      {sinResultado.length > 0 && (
+        <aside className="overview-alert" role="status">
+          <div className="overview-alert__text">
+            <strong>
+              {sinResultado.length === 1
+                ? "1 partido sin resultado"
+                : `${sinResultado.length} partidos sin resultado`}
+            </strong>
+            <p>
+              Ya se jugaron y falta cargar el marcador o suspenderlos. Mientras
+              tanto, su torneo no puede finalizar.
+            </p>
+            <ul>
+              {sinResultado.slice(0, 3).map((p) => (
+                <li key={p.id}>
+                  {fechaCorta(p.fecha)} {p.hora} · {p.local} vs {p.visitante}{" "}
+                  <span>({p.torneo})</span>
+                </li>
+              ))}
+              {sinResultado.length > 3 && (
+                <li>y {sinResultado.length - 3} más</li>
+              )}
+            </ul>
+          </div>
+          <button
+            type="button"
+            className="overview-button overview-button--secondary"
+            onClick={() => onNavigate("resultados")}
+          >
+            Cargar resultados
+          </button>
+        </aside>
+      )}
 
       <div className="overview-kpis" aria-label="Resumen de indicadores">
         {kpis.map((kpi) => (

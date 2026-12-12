@@ -321,6 +321,43 @@
   line-height: 1.6;
 }
 
+/* Aviso de partidos vencidos sin resultado */
+.overview-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  border-radius: 16px;
+  background: rgba(245, 158, 11, 0.08);
+  color: #f6cf89;
+}
+.overview-alert__text {
+  min-width: 0;
+}
+.overview-alert strong {
+  color: #fff;
+  font-size: 14px;
+}
+.overview-alert p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.overview-alert ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.overview-alert li span {
+  color: var(--overview-muted);
+}
+.overview-alert .overview-button {
+  flex-shrink: 0;
+}
+
 @media (max-width: 1100px) {
   .overview-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -330,6 +367,10 @@
   }
 }
 @media (max-width: 680px) {
+  .overview-alert {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .admin-overview {
     padding: 18px 14px 32px;
     gap: 16px;

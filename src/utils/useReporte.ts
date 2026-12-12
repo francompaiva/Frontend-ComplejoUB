@@ -25,6 +25,15 @@ export interface ReporteGeneral {
     ingresos: number;
     porcentaje: number;
   }[];
+  /** Partidos de días anteriores que siguen sin resultado. */
+  partidosSinResultado?: {
+    id: number;
+    torneo: string;
+    local: string;
+    visitante: string;
+    fecha: string;
+    hora: string;
+  }[];
 }
 
 /** Métricas calculadas por el servidor a partir de los datos guardados. */
